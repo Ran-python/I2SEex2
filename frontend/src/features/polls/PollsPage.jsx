@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from '../../api/client.js'
+import { api, buildApiUrl } from '../../api/client.js'
 import { useRole } from '../../context/RoleContext.jsx'
 import { usePolling } from '../../hooks/usePolling.js'
 import { useLocation } from '../../router.jsx'
@@ -275,7 +275,7 @@ export default function PollsPage() {
                 <div className="qr-active">
                   <div className="qr-frame">
                     <img
-                      src={`/api/polls/${activeQrPoll.id}/qr.png`}
+                      src={buildApiUrl(`/api/polls/${activeQrPoll.id}/qr.png`)}
                       alt="Poll voting QR code"
                       className="qr-image"
                     />

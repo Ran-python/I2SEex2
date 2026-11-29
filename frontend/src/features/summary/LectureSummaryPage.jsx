@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, getStoredAiSettings, getStoredLecturerPin } from '../../api/client.js'
+import { api, buildApiUrl, getStoredAiSettings, getStoredLecturerPin } from '../../api/client.js'
 import { ROLES, useRole } from '../../context/RoleContext.jsx'
 
 export default function LectureSummaryPage() {
@@ -157,7 +157,10 @@ export default function LectureSummaryPage() {
   const handleDownload = async (summary, fmt) => {
     try {
       const pin = getStoredLecturerPin()
-      const resp = await fetch(`/api/summaries/${summary.id}/export?fmt=${fmt}&pin=${encodeURIComponent(pin)}`)
+      const resp = await fetch(
+        buildApiUrl(`/api/summaries/${summary.id}/export?fmt=${fmt}&pin=${encodeURIComponent(pin)}`),
+        { credentials: 'include' },
+      )
       if (!resp.ok) throw new Error('Download failed')
       const blob = await resp.blob()
       const url = URL.createObjectURL(blob)

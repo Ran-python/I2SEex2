@@ -1,9 +1,78 @@
-backend/.venv/
-frontend/node_modules/
-frontend/dist/
+# ==============================================================================
+# Unified Root .gitignore — ClassPulse (FastAPI Backend + React/Vite Frontend)
+# ==============================================================================
+
+# --- Environment & Secrets (Never commit credentials; allow .env.example) -----
+.env
+.env.*
+!.env.example
+**/!.env.example
+*.local
 backend/.env
-.env*
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# --- Python / Backend ---------------------------------------------------------
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+backend/.venv/
+backend/venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# --- Local Databases & ML Weight Caches ---------------------------------------
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
 *.pt
 
+# --- Node / Frontend (React + Vite + Netlify) ---------------------------------
+node_modules/
+frontend/node_modules/
+dist/
+dist-ssr/
+frontend/dist/
+frontend/dist-ssr/
+.netlify/
+frontend/.netlify/
+
+# --- Logs & Crash Reports -----------------------------------------------------
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# --- Docker & Temp Staging ----------------------------------------------------
+.docker/
+tmp/
+temp/
+
+# --- OS & Editor / IDE Files --------------------------------------------------
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

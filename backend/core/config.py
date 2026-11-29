@@ -57,10 +57,31 @@ def summarize_database_url(url: str) -> str:
         return "Neon PostgreSQL"
 
 
-# --- Server ---------------------------------------------------------------
-HOST = os.getenv("HOST", "0.0.0.0")                       # bind to every interface -> reachable over LAN
+# --- Server & CORS --------------------------------------------------------
+HOST = os.getenv("HOST", "0.0.0.0")                       # bind to every interface -> reachable over LAN / Docker
 PORT = int(os.getenv("PORT", "8000"))
 DEFAULT_FRONTEND_PORT = int(os.getenv("FRONTEND_PORT", "5173"))
+
+_RAW_ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "").strip()
+if _RAW_ALLOWED_ORIGINS:
+    ALLOWED_ORIGINS: list[str] = [
+        origin.strip().rstrip("/")
+        for origin in _RAW_ALLOWED_ORIGINS.split(",")
+        if origin.strip() and origin.strip() != "*"
+    ]
+    ALLOW_ALL_ORIGINS = _RAW_ALLOWED_ORIGINS == "*" or "*" in [o.strip() for o in _RAW_ALLOWED_ORIGINS.split(",")]
+    STRICT_CORS = not ALLOW_ALL_ORIGINS
+else:
+    ALLOWED_ORIGINS = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ]
+    ALLOW_ALL_ORIGINS = False
+    STRICT_CORS = False
 
 # --- Database -------------------------------------------------------------
 DATABASE_PATH = Path(os.getenv("DATABASE_PATH", str(BASE_DIR / "attendance.db")))

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, getStoredLecturerPin } from '../../../api/client.js'
+import { api, buildApiUrl, getStoredLecturerPin } from '../../../api/client.js'
 import { ROLES, useRole } from '../../../context/RoleContext.jsx'
 import { formatClock, useCountdown } from '../../../hooks/useCountdown.js'
 import { usePolling } from '../../../hooks/usePolling.js'
@@ -618,8 +618,9 @@ export default function LecturerDashboard() {
   const handleExportDownload = async (endpoint, fmt, fallbackName) => {
     setBusyAction(`export-${endpoint}-${fmt}`)
     setBanner(null)
+    const exportHeaders = { 'X-Lecturer-Pin': getStoredLecturerPin() }
     try {
-      const resp = await fetch(endpoint, { credentials: 'include' })
+      const resp = await fetch(buildApiUrl(endpoint), { credentials: 'include', headers: exportHeaders })
       if (resp.ok) {
         const disp = resp.headers.get('content-disposition') || ''
         const match = disp.match(/filename="([^"]+)"/)
@@ -632,7 +633,7 @@ export default function LecturerDashboard() {
       // fetch fmt=csv from the backend and build a genuine .xlsx file in the browser.
       if (fmt === 'xlsx') {
         const csvEndpoint = endpoint.replace('fmt=xlsx', 'fmt=csv')
-        const csvResp = await fetch(csvEndpoint, { credentials: 'include' })
+        const csvResp = await fetch(buildApiUrl(csvEndpoint), { credentials: 'include', headers: exportHeaders })
         if (csvResp.ok) {
           const disp = csvResp.headers.get('content-disposition') || ''
           const match = disp.match(/filename="([^"]+)"/)
@@ -1020,7 +1021,9 @@ export default function LecturerDashboard() {
             <div className="qr-active">
               <div className="qr-frame">
                 <img
-                  src={`/api/attendance/sessions/${session.id}/qr.png?t=${encodeURIComponent(session.token)}`}
+                  src={buildApiUrl(
+                    `/api/attendance/sessions/${session.id}/qr.png?t=${encodeURIComponent(session.token)}&pin=${encodeURIComponent(getStoredLecturerPin())}`,
+                  )}
                   alt="Attendance check-in QR code"
                   className="qr-image"
                 />
@@ -1226,9 +1229,11 @@ export default function LecturerDashboard() {
               const annotatedUrl =
                 cachedPhoto?.annotatedImage ||
                 (session.has_annotated_photo
-                  ? `/api/attendance/lessons/${session.id}/photo-annotated.jpg?pin=${encodeURIComponent(
-                      getStoredLecturerPin(),
-                    )}&t=${encodeURIComponent(session.photo_checked_at || '')}`
+                  ? buildApiUrl(
+                      `/api/attendance/lessons/${session.id}/photo-annotated.jpg?pin=${encodeURIComponent(
+                        getStoredLecturerPin(),
+                      )}&t=${encodeURIComponent(session.photo_checked_at || '')}`,
+                    )
                   : null)
               if (!annotatedUrl && session.photo_headcount === null) return null
 

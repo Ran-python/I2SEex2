@@ -78,18 +78,26 @@ University courses suffer from fragmented tooling and manual administrative bott
 │   ├── tools_report.md                # Technical Tools Evaluation Report (Checklist Item #3)
 │   ├── testing_strategy.md            # Testing Strategy & Class-Level Test Plan (Checklist Item #9)
 │   └── conclusion.md                  # Assignment Conclusion & Results Summary (Checklist Item #12)
+├── Dockerfile                         # Production Docker image (python:3.11-slim + FFmpeg + CPU YOLOv8) for Render
+├── .dockerignore                      # Excludes .venv, caches, .git, secrets, tests, and frontend from Docker context
+├── netlify.toml                       # Netlify build config (base=frontend, publish=dist) & SPA 200 redirect rule
+├── pytest.ini                         # Pytest configuration (testpaths = backend/tests)
 ├── backend/
-│   ├── app.py                         # FastAPI entry point, lifespan DB init, AI & PIN endpoints, SPA static mount
-│   ├── requirements.txt               # Python backend dependencies
-│   ├── yolov8n.pt                     # Local YOLOv8 nano weights for classroom person detection
+│   ├── .env.example                   # Backend environment template (DATABASE_URL, ALLOWED_ORIGINS, optional AI keys)
+│   ├── app.py                         # FastAPI entry point, lifespan DB init, CORS, AI & PIN endpoints, SPA static mount
+│   ├── requirements.txt               # Python backend & test dependencies (pytest, httpx)
 │   ├── migrate_sqlite_to_postgres.py  # Idempotent SQLite -> Neon PostgreSQL data migration utility
 │   ├── core/                          # Shared infrastructure (config, database, ai, network, vision)
-│   └── modules/                       # Domain modules (roster, attendance, homework, polls, comments, summary)
+│   ├── modules/                       # Domain modules (roster, attendance, homework, polls, comments, summary)
+│   └── tests/                         # Automated isolated SQLite + mocked-AI pytest suite (24 test cases)
 └── frontend/
+    ├── .env.example                   # Frontend environment template (VITE_API_URL)
     ├── index.html                     # Zero-FOUC theme boot script & SPA root
     ├── vite.config.js                 # Dev/preview server & /api proxy configuration
+    ├── public/
+    │   └── _redirects                 # Netlify SPA fallback rule (/* /index.html 200)
     └── src/
-        ├── api/client.js              # Fetch wrapper (Device ID/Fingerprint, Lecturer PIN, BYOK AI headers)
+        ├── api/client.js              # VITE_API_URL wrapper (Device ID/Fingerprint, Lecturer PIN, BYOK AI headers)
         ├── context/                   # RoleContext (PIN gate + Student Quick-Login) & ThemeContext
         ├── components/                # Glassmorphic Navbar, RoleSwitcher, ThemeSwitcher, AISettingsModal, StudentIdentityBar
         └── features/                  # Feature pages (attendance, comments, polls, summary, homework)
@@ -123,7 +131,8 @@ ClassPulse runs **zero-config out of the box** using a local SQLite database (`b
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
-| `DATABASE_URL` | `sqlite:///.../backend/attendance.db` | Optional Neon/PostgreSQL connection string (`postgresql://...`); automatically normalized to `postgresql+psycopg://` |
+| `DATABASE_URL` | `sqlite:///.../backend/attendance.db` | Optional Neon/PostgreSQL connection string (`postgres://` or `postgresql://`); normalized to `postgresql+psycopg://` with `pool_pre_ping=True` & `pool_recycle=300` |
+| `ALLOWED_ORIGINS` | `http://localhost:5173,...` | Comma-separated allowed CORS origins in production (e.g., `http://localhost:5173,https://your-app.netlify.app`) |
 | `LECTURER_PIN` | `3358` | 4-digit Lecturer Mode access code verified via `X-Lecturer-Pin` |
 | `HOST` / `PORT` | `0.0.0.0` / `8000` | FastAPI bind address and port |
 | `SESSION_DURATION_SECONDS` | `900` (`15 min`) | QR attendance window duration before automatic expiration |
@@ -160,9 +169,64 @@ npm run dev
 - **Lecturer Mode Unlock PIN:** `3358` (click **Lecturer** in the top-right navbar).
 - **AI Key Setup:** Click the **Key icon (`GEMINI` / `CLAUDE` / `OPENAI`)** in the top-right navbar to open the slide-over AI Settings drawer, paste your API key, click **Refresh Models**, and click **Save Settings**.
 
+### Step 4 — Running the Automated Test Suite (`pytest`)
+All backend unit and API integration tests run offline against an isolated per-test SQLite database with mocked AI/vision/media services (zero production/local DB writes and zero API credit consumption):
+
+```powershell
+# From the repository root:
+.\backend\.venv\Scripts\python.exe -m pytest -v
+
+# Or with the backend virtualenv activated:
+pytest -v
+```
+
 ---
 
-## 5. Documentation Index (`/docs`)
+## 5. Production Deployment Guide (Render + Netlify + Neon PostgreSQL)
+
+ClassPulse is pre-configured for split-tier cloud deployment using **Neon** (serverless PostgreSQL), **Render** (Dockerized FastAPI backend), and **Netlify** (static React/Vite SPA).
+
+### 5.1 Database — Neon Serverless PostgreSQL
+1. Create a new project in [Neon](https://neon.tech) and copy the pooled connection string (`postgresql://USER:PASSWORD@ep-...neon.tech/neondb?sslmode=require`).
+2. No manual SQL setup is required: on first startup, `init_db()` automatically creates all tables, indexes, and the default course, while `create_engine(..., pool_pre_ping=True, pool_recycle=300)` prevents stale serverless connection drops.
+
+### 5.2 Backend — Render (Docker Web Service)
+1. In [Render](https://render.com), click **New + -> Web Service** and connect this GitHub repository.
+2. Configure the service settings:
+   - **Language / Runtime:** `Docker`
+   - **Root Directory:** *(leave blank — uses root `./Dockerfile` and `./.dockerignore`)*
+   - **Dockerfile Path:** `./Dockerfile`
+   - **Container Start Command:** Automatically runs `sh -c "uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}"` (dynamically binding to Render's injected `$PORT`).
+   - **Health Check Path:** `/api/health`
+3. Add the following **Environment Variables** in Render (see [`backend/.env.example`](./backend/.env.example)):
+
+   | Key | Value |
+   | :--- | :--- |
+   | `DATABASE_URL` | `postgresql://USER:PASSWORD@ep-...neon.tech/neondb?sslmode=require` |
+   | `ALLOWED_ORIGINS` | `https://your-app.netlify.app,http://localhost:5173` |
+   | `PUBLIC_APP_URL` | `https://your-app.netlify.app` *(ensures generated QR codes link to your Netlify domain)* |
+   | `LECTURER_PIN` | `3358` *(or your custom 4-digit lecturer PIN)* |
+   | `GEMINI_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | *(Optional fallback keys; users can also set BYOK keys in the UI drawer)* |
+
+4. Deploy the service and note your Render backend URL (e.g., `https://classpulse-backend.onrender.com`).
+
+### 5.3 Frontend — Netlify (Static Vite SPA)
+1. In [Netlify](https://app.netlify.com), click **Add new site -> Import an existing project** and select this GitHub repository.
+2. Build settings are detected automatically from [`netlify.toml`](./netlify.toml) (and SPA deep-link routing is enforced by both `netlify.toml` and [`frontend/public/_redirects`](./frontend/public/_redirects)):
+   - **Base directory:** `frontend`
+   - **Build command:** `npm run build`
+   - **Publish directory:** `frontend/dist` *(or `dist` relative to `frontend`)*
+3. Under **Site configuration -> Environment variables**, set (see [`frontend/.env.example`](./frontend/.env.example)):
+
+   | Key | Value |
+   | :--- | :--- |
+   | `VITE_API_URL` | `https://classpulse-backend.onrender.com` *(no trailing slash needed)* |
+
+4. Trigger a deploy. Once Netlify assigns your production domain (`https://your-app.netlify.app`), ensure it is listed in `ALLOWED_ORIGINS` and `PUBLIC_APP_URL` on Render.
+
+---
+
+## 6. Documentation Index (`/docs`)
 
 All formal Software Engineering deliverables are maintained in the [`/docs`](./docs/) directory:
 

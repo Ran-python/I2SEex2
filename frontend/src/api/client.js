@@ -2,6 +2,40 @@
 // and user-configured AI Provider / API Key headers from localStorage.
 import { getDeviceIdentity } from '../features/attendance/fingerprint.js'
 
+function resolveApiBaseUrl() {
+  const configured = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '')
+  if (!configured) {
+    // Empty base URL -> uses relative `/api/...` paths, which work seamlessly across:
+    // 1) Local Vite dev/preview (`vite.config.js` proxies `/api` -> `http://127.0.0.1:8000`)
+    // 2) Cloudflare Tunnels / ngrok / LAN IPs (`https://*.trycloudflare.com/api/...` -> Vite proxy -> FastAPI)
+    // 3) Single-port FastAPI static mode (`http://localhost:8000/api/...`)
+    return ''
+  }
+
+  // Safety guard: if a local `.env` sets `VITE_API_URL=http://localhost:8000`, but the app is
+  // opened over a Cloudflare Tunnel (`https://*.trycloudflare.com`) or LAN IP on a phone,
+  // fall back to relative `/api` via Vite's proxy instead of calling unreachable/mixed-content localhost!
+  if (typeof window !== 'undefined') {
+    const pageHost = window.location.hostname
+    const isPageLocal = pageHost === 'localhost' || pageHost === '127.0.0.1'
+    const isConfiguredLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured)
+    if (isConfiguredLocal && (!isPageLocal || window.location.protocol === 'https:')) {
+      return ''
+    }
+  }
+
+  return configured
+}
+
+export const API_BASE_URL = resolveApiBaseUrl()
+
+export function buildApiUrl(path) {
+  if (!path) return API_BASE_URL
+  if (/^https?:\/\//i.test(path)) return path
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath
+}
+
 export class ApiError extends Error {
   constructor(status, message, data) {
     super(message)
@@ -66,7 +100,7 @@ async function request(method, path, { body, form, headers } = {}) {
 
   let response
   try {
-    response = await fetch(path, init)
+    response = await fetch(buildApiUrl(path), init)
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Please check your connection.')
   }

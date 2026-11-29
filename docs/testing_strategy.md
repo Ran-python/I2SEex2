@@ -68,17 +68,29 @@ Every test case below maps directly to a concrete class or service in [`docs/arc
 
 ---
 
-## 3. Running Verification Checks
+## 3. Automated Test Suite Layout & Execution (`backend/tests/`)
+
+The automated suite is organized modularly in [`backend/tests/`](../backend/tests/) and configured via root [`pytest.ini`](../pytest.ini):
+
+- **`backend/tests/conftest.py`** — Per-test isolated SQLite engine & `SessionLocal` overrides, seeded roster fixtures, Lecturer/Student header fixtures, and offline mocks for `generate_text`, `fetch_youtube_transcript`, `process_media_file_to_transcript`, and `detect_people_in_photo`.
+- **`backend/tests/test_auth_and_roles.py`** — Health check, Lecturer PIN verification, `403 Forbidden` role boundaries across all modules, and bilingual `.csv` roster import.
+- **`backend/tests/test_attendance_qr.py`** — Haversine distance & `Lesson` helpers, valid QR + GPS check-in, expired/invalid tokens (`410`), out-of-radius (`403`), anti-proxy `DeviceLock` (`429`), duplicate student check-in (`409`), unlisted student alerts, and mocked YOLOv8 headcount discrepancy detection.
+- **`backend/tests/test_assignments_and_submissions.py`** — Timezone normalization, Lecturer assignment CRUD, role-scoped `GET` listings, `.zip` submission & pre-deadline resubmissions, past-deadline blocking (`400`), student audit redaction, and legacy SQLite schema migration.
+- **`backend/tests/test_ai_grading_and_comparison.py`** — Empty peer pool handling, strict `assignment_id` peer-comparison prompt isolation (`Assignment A` vs. `Assignment B`), Cross-Student Comparison Matrix threshold & scoping, and missing/invalid BYOK API key error handling (`400`/`401`).
+- **`backend/tests/test_polls_and_comments.py`** — Poll creation, QR PNG rendering, duplicate vote prevention (`409`), closed poll rejection (`410`), and public/private/anonymous comment ownership & reply visibility.
+- **`backend/tests/test_lecture_summary.py`** — YouTube/transcript summarization, `.md`/`.docx`/`.pdf` binary exports, async `.mp4` background job polling (`202` -> `completed`), and upstream AI error handling.
+
+### Run the Full Automated Backend Test Suite
+```powershell
+# From the repository root:
+.\backend\.venv\Scripts\python.exe -m pytest -v
+
+# Or with the backend virtualenv activated:
+pytest -v
+```
 
 ### Frontend Static & Production Bundle Verification
 ```powershell
 npm --prefix frontend run build
 ```
 Confirms all JSX modules, React context hooks, Leaflet bindings, and CSS assets compile with zero syntax or import errors.
-
-### Backend Startup & API Health Verification
-```powershell
-cd backend
-.\.venv\Scripts\python.exe -c "import app; print('FastAPI routes registered:', len(app.app.routes))"
-```
-Verifies SQLAlchemy model registration, router mounting, and clean module imports across all six domain packages.

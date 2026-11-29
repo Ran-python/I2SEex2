@@ -98,13 +98,14 @@ def check_in(payload: CheckInRequest, request: Request, response: Response, db: 
     except AttendanceError as exc:
         return _error(exc)
 
+    is_secure = is_https_request(request)
     response.set_cookie(
         key=config.DEVICE_LOCK_COOKIE,
         value=result.lock.cookie_token,
         max_age=config.DEVICE_LOCK_SECONDS,
         httponly=True,
-        samesite="lax",
-        secure=is_https_request(request),
+        samesite="none" if is_secure else "lax",
+        secure=is_secure,
         path="/",
     )
     lesson = result.lesson

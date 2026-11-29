@@ -1,0 +1,35 @@
+# Exclude virtualenvs, caches, git history, secrets, tests, docs, and frontend from backend Docker image
+.git/
+.gitignore
+.vscode/
+.idea/
+.DS_Store
+
+# Secrets & local environment files
+.env
+.env.*
+backend/.env
+backend/.env.*
+
+# Python virtualenvs, caches & local SQLite databases
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+backend/.venv/
+backend/venv/
+.pytest_cache/
+pytest.ini
+backend/tests/
+tests/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Frontend & markdown docs (deployed separately on Netlify)
+frontend/
+docs/
+README.md

@@ -44,12 +44,20 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Teaching Platform API", version="2.0.0", lifespan=lifespan)
 
+_cors_origin_regex = None
+if config.ALLOW_ALL_ORIGINS or not config.STRICT_CORS:
+    # When ALLOWED_ORIGINS is not locked down (local dev, LAN IPs, Cloudflare Quick Tunnels),
+    # allow dynamic tunnel origins (e.g. https://*.trycloudflare.com) and local network origins.
+    _cors_origin_regex = r"^https?://.*$"
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"^https?://.*$",
+    allow_origins=config.ALLOWED_ORIGINS,
+    allow_origin_regex=_cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition", "Retry-After"],
 )
 
 app.include_router(roster_router)
