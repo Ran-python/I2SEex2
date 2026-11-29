@@ -1,7 +1,7 @@
 """SQLAlchemy engine / session setup (Neon PostgreSQL when DATABASE_URL is set, with SQLite fallback)."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Iterator
 
 from sqlalchemy import create_engine, event, func, select, text
@@ -184,12 +184,20 @@ def _migrate_existing_sqlite_schema() -> None:
             cur.execute("ALTER TABLE attendance_alerts RENAME TO _old_attendance_alerts")
             renamed_alerts = True
 
+        renamed_homework = False
+        hw_cols = _table_columns(cur, "homework_submissions")
+        if hw_cols and "assignment_id" not in hw_cols:
+            cur.execute("DROP INDEX IF EXISTS ix_homework_submissions_course_id")
+            cur.execute("DROP INDEX IF EXISTS ix_homework_submissions_assignment_name")
+            cur.execute("ALTER TABLE homework_submissions RENAME TO _old_homework_submissions")
+            renamed_homework = True
+
         raw_conn.commit()
         cur.close()
     finally:
         raw_conn.close()
 
-    if renamed_records or renamed_locks or renamed_alerts:
+    if renamed_records or renamed_locks or renamed_alerts or renamed_homework:
         Base.metadata.create_all(bind=engine)
 
     raw_conn = engine.raw_connection()
@@ -222,6 +230,46 @@ def _migrate_existing_sqlite_schema() -> None:
                 "FROM _old_attendance_alerts"
             )
             cur.execute("DROP TABLE _old_attendance_alerts")
+
+        if renamed_homework and _table_exists(cur, "_old_homework_submissions"):
+            default_due = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat(timespec="seconds")
+            now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            cur.execute(
+                "SELECT DISTINCT course_id, COALESCE(NULLIF(TRIM(assignment_name), ''), 'Assignment 1') "
+                "FROM _old_homework_submissions ORDER BY course_id"
+            )
+            assign_map: dict[tuple[int, str], int] = {}
+            for c_id, a_title in cur.fetchall():
+                cur.execute(
+                    "INSERT INTO assignments (course_id, title, description, due_date, created_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (int(c_id), str(a_title), "Migrated assignment", default_due, now_iso),
+                )
+                assign_map[(int(c_id), str(a_title))] = int(cur.lastrowid)
+
+            cur.execute(
+                "SELECT id, course_id, COALESCE(NULLIF(TRIM(assignment_name), ''), 'Assignment 1'), "
+                "student_id, student_name, submission_type, source_label, extracted_content, "
+                "score_estimate, student_review_md, lecturer_audit_md, design_metrics_json, created_at "
+                "FROM _old_homework_submissions ORDER BY id"
+            )
+            for row in cur.fetchall():
+                (
+                    s_id, c_id, a_title, stu_id, stu_name, sub_type, src_lbl,
+                    ext_content, score_est, stu_md, lec_md, metrics_json, c_at,
+                ) = row
+                mapped_aid = assign_map[(int(c_id), str(a_title))]
+                cur.execute(
+                    "INSERT OR IGNORE INTO homework_submissions "
+                    "(id, course_id, assignment_id, student_id, student_name, submission_type, source_label, "
+                    "extracted_content, score_estimate, student_review_md, lecturer_audit_md, design_metrics_json, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        s_id, c_id, mapped_aid, stu_id, stu_name, sub_type, src_lbl,
+                        ext_content, score_est, stu_md, lec_md, metrics_json, c_at,
+                    ),
+                )
+            cur.execute("DROP TABLE _old_homework_submissions")
 
         if _table_exists(cur, "attendance_sessions"):
             cur.execute("DROP TABLE attendance_sessions")
@@ -260,6 +308,72 @@ def _init_postgres_defaults() -> None:
         conn.execute(text("ALTER TABLE attendance_records ADD COLUMN IF NOT EXISTS distance_meters DOUBLE PRECISION"))
         conn.execute(text("ALTER TABLE comments ADD COLUMN IF NOT EXISTS author_student_id INTEGER REFERENCES students(id) ON DELETE SET NULL"))
         conn.execute(text("UPDATE comments SET author_student_id = student_id WHERE author_student_id IS NULL AND student_id IS NOT NULL"))
+
+        hw_pg_cols = {
+            r[0]
+            for r in conn.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_schema = 'public' AND table_name = 'homework_submissions'"
+                )
+            ).fetchall()
+        }
+        if hw_pg_cols and "assignment_id" not in hw_pg_cols:
+            conn.execute(
+                text(
+                    "ALTER TABLE homework_submissions "
+                    "ADD COLUMN assignment_id INTEGER REFERENCES assignments(id) ON DELETE CASCADE"
+                )
+            )
+            conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_homework_submissions_assignment_id "
+                    "ON homework_submissions (assignment_id)"
+                )
+            )
+            if "assignment_name" in hw_pg_cols:
+                legacy_groups = conn.execute(
+                    text(
+                        "SELECT DISTINCT course_id, COALESCE(NULLIF(TRIM(assignment_name), ''), 'Assignment 1') AS title "
+                        "FROM homework_submissions WHERE assignment_id IS NULL"
+                    )
+                ).fetchall()
+                for c_id, a_title in legacy_groups:
+                    new_aid = conn.execute(
+                        text(
+                            "INSERT INTO assignments (course_id, title, description, due_date, created_at) "
+                            "VALUES (:cid, :title, :desc, NOW() + INTERVAL '30 days', NOW()) RETURNING id"
+                        ),
+                        {"cid": int(c_id), "title": str(a_title), "desc": "Migrated assignment"},
+                    ).scalar_one()
+                    conn.execute(
+                        text(
+                            "UPDATE homework_submissions SET assignment_id = :aid "
+                            "WHERE course_id = :cid AND assignment_id IS NULL "
+                            "AND COALESCE(NULLIF(TRIM(assignment_name), ''), 'Assignment 1') = :title"
+                        ),
+                        {"aid": int(new_aid), "cid": int(c_id), "title": str(a_title)},
+                    )
+            else:
+                legacy_courses = conn.execute(
+                    text("SELECT DISTINCT course_id FROM homework_submissions WHERE assignment_id IS NULL")
+                ).fetchall()
+                for (c_id,) in legacy_courses:
+                    new_aid = conn.execute(
+                        text(
+                            "INSERT INTO assignments (course_id, title, description, due_date, created_at) "
+                            "VALUES (:cid, 'Assignment 1', 'Migrated assignment', NOW() + INTERVAL '30 days', NOW()) RETURNING id"
+                        ),
+                        {"cid": int(c_id)},
+                    ).scalar_one()
+                    conn.execute(
+                        text("UPDATE homework_submissions SET assignment_id = :aid WHERE course_id = :cid AND assignment_id IS NULL"),
+                        {"aid": int(new_aid), "cid": int(c_id)},
+                    )
+            conn.execute(text("ALTER TABLE homework_submissions ALTER COLUMN assignment_id SET NOT NULL"))
+
+        if "assignment_name" in hw_pg_cols:
+            conn.execute(text("ALTER TABLE homework_submissions ALTER COLUMN assignment_name DROP NOT NULL"))
 
     with SessionLocal() as db:
         course_count = db.scalar(select(func.count(Course.id))) or 0
