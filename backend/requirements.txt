@@ -12,3 +12,5 @@ pillow==13.0.0
 psutil==7.2.2
 youtube-transcript-api>=1.2.4
 google-genai>=1.0.0
+ultralytics>=8.0.0
+opencv-python-headless>=4.8.0

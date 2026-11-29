@@ -109,6 +109,8 @@ def _migrate_existing_sqlite_schema() -> None:
             cur.execute("ALTER TABLE lessons ADD COLUMN photo_analysis VARCHAR(1000)")
         if lesson_cols and "photo_checked_at" not in lesson_cols:
             cur.execute("ALTER TABLE lessons ADD COLUMN photo_checked_at DATETIME")
+        if lesson_cols and "photo_annotated_b64" not in lesson_cols:
+            cur.execute("ALTER TABLE lessons ADD COLUMN photo_annotated_b64 TEXT")
 
         rec_existing_cols = _table_columns(cur, "attendance_records")
         if rec_existing_cols and "student_latitude" not in rec_existing_cols:
@@ -252,6 +254,7 @@ def _init_postgres_defaults() -> None:
         conn.execute(text("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS photo_headcount INTEGER"))
         conn.execute(text("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS photo_analysis VARCHAR(1000)"))
         conn.execute(text("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS photo_checked_at TIMESTAMP"))
+        conn.execute(text("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS photo_annotated_b64 TEXT"))
         conn.execute(text("ALTER TABLE attendance_records ADD COLUMN IF NOT EXISTS student_latitude DOUBLE PRECISION"))
         conn.execute(text("ALTER TABLE attendance_records ADD COLUMN IF NOT EXISTS student_longitude DOUBLE PRECISION"))
         conn.execute(text("ALTER TABLE attendance_records ADD COLUMN IF NOT EXISTS distance_meters DOUBLE PRECISION"))

@@ -241,11 +241,11 @@ export default function LocationPickerMap({
         <div
           style={{
             marginBottom: '0.55rem',
-            padding: '0.45rem',
-            borderRadius: '8px',
-            border: '1px solid rgba(148, 163, 184, 0.35)',
-            background: 'rgba(15, 23, 42, 0.04)',
-            maxHeight: '140px',
+            padding: '0.5rem',
+            borderRadius: '12px',
+            border: '1px solid var(--border)',
+            background: 'var(--surface-subtle)',
+            maxHeight: '150px',
             overflowY: 'auto',
           }}
         >
@@ -283,9 +283,9 @@ export default function LocationPickerMap({
         style={{
           height: '300px',
           width: '100%',
-          borderRadius: '10px',
+          borderRadius: '14px',
           overflow: 'hidden',
-          border: '1px solid rgba(148, 163, 184, 0.4)',
+          border: '1px solid var(--border)',
           position: 'relative',
           zIndex: 1,
         }}

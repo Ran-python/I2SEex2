@@ -287,6 +287,7 @@ def update_photo_headcount(
     lesson_id: int,
     headcount: int | None,
     analysis: str | None = None,
+    annotated_b64: str | None = "__KEEP__",
 ) -> dict:
     lesson = db.get(Lesson, lesson_id)
     if lesson is None:
@@ -294,6 +295,10 @@ def update_photo_headcount(
     lesson.photo_headcount = headcount
     lesson.photo_analysis = clean_text(analysis) if analysis else None
     lesson.photo_checked_at = utcnow() if headcount is not None else None
+    if headcount is None:
+        lesson.photo_annotated_b64 = None
+    elif annotated_b64 != "__KEEP__":
+        lesson.photo_annotated_b64 = annotated_b64
     db.commit()
     db.refresh(lesson)
 
@@ -309,6 +314,7 @@ def update_photo_headcount(
         "registered_count": registered,
         "photo_headcount": headcount,
         "photo_analysis": lesson.photo_analysis,
+        "has_annotated_photo": bool(lesson.photo_annotated_b64),
         "discrepancy": discrepancy,
         "discrepancy_alert": bool(headcount is not None and registered > headcount),
     }
@@ -318,62 +324,37 @@ def analyze_classroom_photo(
     db: Session,
     lesson_id: int,
     image_bytes: bytes,
-    mime_type: str,
-    ai_cfg,
 ) -> dict:
-    from core.ai import AIError, analyze_image, extract_json_object
+    """Detect & count people in a classroom photo locally using YOLOv8 and save annotated visual result."""
+    from core.vision import detect_people_in_photo
 
     lesson = db.get(Lesson, lesson_id)
     if lesson is None:
         raise AttendanceError(404, "Lesson not found.")
     if not image_bytes:
         raise AttendanceError(400, "The uploaded image file is empty.")
+    db.rollback()  # Do not hold an idle transaction while YOLOv8 runs
 
-    system_prompt = (
-        "You are an expert computer-vision classroom attendance auditor. "
-        "Carefully count every distinct student seated in the lecture hall/classroom photo. "
-        "Do not count empty chairs or laptops without a person. "
-        "Return ONLY a JSON object with keys: "
-        '{"headcount": <integer>, "row_breakdown": "<short summary by front/middle/back rows>", '
-        '"confidence": "high|medium|low", "notes": "<1-2 sentence summary>"}'
-    )
-    user_prompt = (
-        "Count all visible students seated in this classroom photo. "
-        "Respond strictly with valid JSON containing headcount (integer), row_breakdown, confidence, and notes."
-    )
     try:
-        raw_reply, model_used = analyze_image(
-            ai_cfg,
-            image_bytes=image_bytes,
-            mime_type=mime_type,
-            prompt=user_prompt,
-            system_prompt=system_prompt,
-        )
-    except AIError as exc:
-        raise AttendanceError(exc.status_code, exc.message) from exc
+        detection = detect_people_in_photo(image_bytes)
+    except ValueError as exc:
+        raise AttendanceError(400, str(exc)) from exc
+    except Exception as exc:
+        raise AttendanceError(500, f"YOLOv8 person detection failed: {exc}") from exc
 
-    parsed = extract_json_object(raw_reply)
-    count_val = parsed.get("headcount")
-    if count_val is None:
-        nums = re.findall(r"\b(\d{1,3})\b", raw_reply)
-        count_val = int(nums[0]) if nums else 0
-    else:
-        try:
-            count_val = max(0, int(count_val))
-        except Exception:
-            count_val = 0
-
-    breakdown = parsed.get("row_breakdown") or ""
-    confidence = parsed.get("confidence") or "high"
-    notes = parsed.get("notes") or raw_reply[:300]
-    summary = f"Counted {count_val} students ({confidence} confidence via {model_used})."
-    if breakdown:
-        summary += f" Rows: {breakdown}."
-    elif notes:
-        summary += f" {notes}"
-
-    res = update_photo_headcount(db, lesson_id=lesson.id, headcount=count_val, analysis=summary[:950])
-    res["model_used"] = model_used
+    # Strip "data:image/jpeg;base64," prefix for compact DB storage
+    raw_b64 = detection.annotated_data_url.split(",", 1)[-1]
+    res = update_photo_headcount(
+        db,
+        lesson_id=lesson_id,
+        headcount=detection.headcount,
+        analysis=detection.summary[:950],
+        annotated_b64=raw_b64,
+    )
+    res["model_used"] = "YOLOv8n (person)"
+    res["avg_confidence"] = detection.avg_confidence
+    res["detections"] = detection.detections
+    res["annotated_image"] = detection.annotated_data_url
     return res
 
 

@@ -1,12 +1,13 @@
 """Attendance REST API (mounted under /api/attendance)."""
 from __future__ import annotations
 
+import base64
+
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from core import config
-from core.ai import AIError, extract_ai_config
 from core.database import get_db, iso_utc
 from core.network import (
     is_https_request,
@@ -247,27 +248,34 @@ def list_course_lessons(
 @router.post("/lessons/{lesson_id}/photo-headcount", dependencies=lecturer)
 def upload_photo_headcount(
     lesson_id: int,
-    request: Request,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
 ):
     content = file.file.read()
-    mime_type = (file.content_type or "image/jpeg").lower()
-    if not mime_type.startswith("image/"):
-        mime_type = "image/jpeg"
     try:
-        ai_cfg = extract_ai_config(request)
         return service.analyze_classroom_photo(
             db,
             lesson_id=lesson_id,
             image_bytes=content,
-            mime_type=mime_type,
-            ai_cfg=ai_cfg,
         )
-    except AIError as exc:
-        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
     except AttendanceError as exc:
         return _error(exc)
+
+
+@router.get("/lessons/{lesson_id}/photo-annotated.jpg", dependencies=lecturer)
+def get_annotated_photo(lesson_id: int, db: Session = Depends(get_db)):
+    lesson = db.get(Lesson, lesson_id)
+    if lesson is None or not lesson.photo_annotated_b64:
+        return JSONResponse(status_code=404, content={"detail": "Annotated photo not found for this lesson."})
+    try:
+        jpeg_bytes = base64.b64decode(lesson.photo_annotated_b64)
+    except Exception:
+        return JSONResponse(status_code=500, content={"detail": "Stored annotated image could not be decoded."})
+    return Response(
+        content=jpeg_bytes,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.patch("/lessons/{lesson_id}/photo-headcount", dependencies=lecturer)

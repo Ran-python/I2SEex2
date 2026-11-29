@@ -4,6 +4,7 @@ import AISettingsModal from './components/AISettingsModal.jsx'
 import Navbar from './components/Navbar.jsx'
 import StudentIdentityBar from './components/StudentIdentityBar.jsx'
 import { RoleProvider } from './context/RoleContext.jsx'
+import { ThemeProvider } from './context/ThemeContext.jsx'
 import { DEFAULT_FEATURE, findFeature } from './features/registry.js'
 import { navigate, useLocation } from './router.jsx'
 
@@ -33,8 +34,10 @@ function Shell() {
 
 export default function App() {
   return (
-    <RoleProvider>
-      <Shell />
-    </RoleProvider>
+    <ThemeProvider>
+      <RoleProvider>
+        <Shell />
+      </RoleProvider>
+    </ThemeProvider>
   )
 }

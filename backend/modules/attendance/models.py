@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.database import Base, iso_utc, utcnow
@@ -38,6 +38,7 @@ class Lesson(Base):
     radius_meters: Mapped[float] = mapped_column(Float, nullable=False, default=50.0)
     photo_headcount: Mapped[int | None] = mapped_column(Integer, nullable=True)
     photo_analysis: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    photo_annotated_b64: Mapped[str | None] = mapped_column(Text, nullable=True)
     photo_checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     course: Mapped[Course] = relationship(lazy="joined")
@@ -76,6 +77,7 @@ class Lesson(Base):
             "radius_meters": self.radius_meters if self.radius_meters is not None else 50.0,
             "photo_headcount": self.photo_headcount,
             "photo_analysis": self.photo_analysis,
+            "has_annotated_photo": bool(self.photo_annotated_b64),
             "photo_checked_at": iso_utc(self.photo_checked_at),
             "opened_at": iso_utc(self.opened_at),
             "expires_at": iso_utc(self.expires_at),

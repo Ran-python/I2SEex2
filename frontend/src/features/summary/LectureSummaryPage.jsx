@@ -3,7 +3,7 @@ import { api, getStoredAiSettings, getStoredLecturerPin } from '../../api/client
 import { ROLES, useRole } from '../../context/RoleContext.jsx'
 
 export default function LectureSummaryPage() {
-  const { isLecturer, setRole, setAiSettingsOpen } = useRole()
+  const { isLecturer, setRole } = useRole()
   const fileInputRef = useRef(null)
 
   const [courses, setCourses] = useState([])
@@ -347,13 +347,6 @@ export default function LectureSummaryPage() {
                     Remove
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="btn btn--ghost btn--sm"
-                  onClick={() => setAiSettingsOpen(true)}
-                >
-                  ⚙️ AI Settings
-                </button>
               </div>
             </div>
 

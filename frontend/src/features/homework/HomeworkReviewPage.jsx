@@ -3,7 +3,7 @@ import { api } from '../../api/client.js'
 import { useRole } from '../../context/RoleContext.jsx'
 
 export default function HomeworkReviewPage() {
-  const { isLecturer, studentIdentity, setStudentIdentity, setAiSettingsOpen } = useRole()
+  const { isLecturer, studentIdentity, setStudentIdentity } = useRole()
   const fileInputRef = useRef(null)
 
   const [courses, setCourses] = useState([])
@@ -290,13 +290,6 @@ export default function HomeworkReviewPage() {
                 <code>.js</code>, <code>.zip</code>, <code>.pdf</code>) or enter a public GitHub repo URL for deep OOP review & peer comparison.
               </p>
             </div>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={() => setAiSettingsOpen(true)}
-            >
-              ⚙️ AI Key
-            </button>
           </div>
 
           <form className="quick-form" onSubmit={handleSubmit}>

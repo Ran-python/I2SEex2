@@ -4,7 +4,19 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ClassPulse — Smart Classroom Platform (I2SE Ex2)</title>
+    <title>ClassPulse — Smart Classroom Platform</title>
+    <script>
+      ;(function () {
+        try {
+          var stored = localStorage.getItem('theme_preference')
+          var pref = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system'
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+          var resolved = pref === 'system' ? (prefersDark ? 'dark' : 'light') : pref
+          document.documentElement.dataset.theme = resolved
+          document.documentElement.style.colorScheme = resolved
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
