@@ -10,6 +10,12 @@
 
 **ClassPulse (`I2SEex2`)** is a standalone, mobile-ready, LLM-native classroom web application built to replace fragmented, clunky academic utilities with a fast, **KISS (Keep It Simple, Stupid)** teaching toolkit. It unifies **one-tap smartphone QR & GPS attendance**, **YOLOv8/OpenCV classroom photo student counting**, **online/offline CSV & Excel attendance spreadsheets**, **real-time & offline student comments**, **on-the-spot KISS polls**, **ML/LLM summaries for Zoom/Meet/Google Classroom lecture recordings**, and **deep assignment-scoped LLM homework reviews with peer comparisons**.
 
+> [!IMPORTANT]
+> ### 🔑 Important Note — Full Lecturer Access
+> To explore and test all administrative and lecturer-only features of the platform (creating assignments with deadlines, generating QR attendance sessions, running classroom headcounts, creating live polls, and generating AI lecture summaries), use the following Lecturer Access Code:
+>
+> **Lecturer Code:** `3358`
+
 ---
 
 ## 1. Problem Statement & Project Scope (To-Do Checklist Item #1)
