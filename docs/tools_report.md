@@ -1,6 +1,6 @@
-# Technical Tools Evaluation Report — ClassPulse
+# Technical Tools Evaluation Report — ClassPulse (`I2SEex2`)
 
-This report documents the comparative evaluation, hands-on engineering experiments, trade-offs, and selection rationale for every major technology integrated into **ClassPulse** *(Checklist Item #3)*.
+This report documents the comparative evaluation, real-life classroom & cloud experiments, trade-offs, and selection rationale for every major technology integrated into **ClassPulse (`I2SEex2`)** *(Checklist Item #3)*, deployed live at [https://i2seex2.netlify.app](https://i2seex2.netlify.app) and [https://i2seex2.onrender.com/docs](https://i2seex2.onrender.com/docs).
 
 ---
 
@@ -12,9 +12,10 @@ This report documents the comparative evaluation, hands-on engineering experimen
 | **Frontend Build & UI** | **React 19 + Vite 8 + Semantic CSS Variables** | Next.js, Create React App, Tailwind CSS | Sub-second Vite builds (`< 1s`), zero-FOUC Light/Dark/System CSS token switching, and zero PostCSS/utility-class bloat. |
 | **Database & ORM** | **SQLAlchemy `2.1` + Neon PostgreSQL / SQLite (`WAL`)** | MongoDB, Prisma, Raw `sqlite3` | Single typed ORM model base running identically on cloud Neon PostgreSQL and zero-config local SQLite fallback. |
 | **Attendance Verification** | **Haversine GPS + Leaflet Map + Device Fingerprint** | Wi-Fi Subnet / IP Matching, Bluetooth Beacons | Works reliably over 4G/5G cellular and HTTPS tunnels where carrier NAT breaks Wi-Fi IP subnet matching. |
-| **Classroom Headcount** | **Local Ultralytics YOLOv8 (`yolov8n.pt`)** | Cloud Multimodal Vision LLMs, OpenCV Haar Cascades | Zero API key or per-image cost, deterministic person bounding boxes (`#1..#N`), and full student privacy (local inference). |
+| **Classroom Headcount** | **Local Ultralytics YOLOv8 (`yolov8n.pt`) + OpenCV/Pillow** | Cloud Multimodal Vision LLMs, OpenCV Haar Cascades | Zero API key or per-image cost, deterministic person bounding boxes (`#1..#N`) tested on real lecture-hall photos, and full student privacy. |
 | **AI / LLM Integration** | **Custom Unified BYOK REST Client (`core/ai.py`)** | LangChain, Single-Vendor SDK Lock-in | Supports `Google Gemini`, `Anthropic Claude`, and `OpenAI` interchangeably with zero heavy framework overhead and live `/models` discovery. |
-| **Video Lecture Processing** | **FFmpeg (`16 kHz` Mono MP3) + Silence Chunking** | Uploading raw multi-hundred-MB `.mp4` directly to LLMs | Reduces a `500 MB` video to a `< 20 MB` speech track, eliminates proxy `502` timeouts, and respects OpenAI's `25 MB` STT limit. |
+| **Video Lecture Processing** | **FFmpeg (`16 kHz` Mono MP3) + Silence Chunking** | Zoom Auto-Summary, Raw `.mp4` Multimodal Uploads | Far richer than Zoom's basic auto-summary; compresses 500 MB Zoom/Meet/Classroom `.mp4` videos to `< 20 MB` speech tracks and eliminates `502` timeouts. |
+| **Cloud Deployment** | **Netlify (SPA) + Render (Docker) + Neon PostgreSQL** | Single-VM EC2, Heroku, Local-Only Dev Server | Zero-downtime static CDN (`i2seex2.netlify.app`), containerized FFmpeg/YOLOv8 runtime (`i2seex2.onrender.com`), and serverless Postgres pooling. |
 
 ---
 

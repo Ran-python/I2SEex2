@@ -1,6 +1,6 @@
-# Software Architecture, Class Diagrams & Sequence Diagrams — ClassPulse
+# Software Architecture, Class Diagrams & Sequence Diagrams — ClassPulse (`I2SEex2`)
 
-This document details the modular software components *(Checklist Item #7)*, low-level SQLAlchemy/service class structure *(Checklist Item #8)*, and end-to-end runtime sequence diagrams *(Checklist Item #8)* grounded directly in the `ClassPulse` codebase.
+This document details the modular software components *(Checklist Item #7)*, low-level SQLAlchemy/service class structure *(Checklist Item #8)*, and end-to-end runtime sequence diagrams *(Checklist Item #8)* grounded directly in the `ClassPulse (I2SEex2)` codebase (live at [https://i2seex2.netlify.app](https://i2seex2.netlify.app) and [https://i2seex2.onrender.com/docs](https://i2seex2.onrender.com/docs)).
 
 ---
 
@@ -73,7 +73,7 @@ flowchart TB
   - `ai.py`: Unified REST client (`AIConfig`, `generate_text`, `list_provider_models`, `test_ai_connection`, `transcribe_audio_segment`, `fetch_youtube_transcript`, `markdown_to_docx_bytes`, `markdown_to_pdf_bytes`).
   - `vision.py`: Thread-safe singleton **YOLOv8** (`yolov8n.pt`) person detector (`detect_people_in_photo`) drawing row-sorted emerald `#1..#N` bounding boxes via Pillow.
 - **Domain Modules (`backend/modules/`):**
-  - `roster/`: Course & Student CRUD plus `.csv`/`.xlsx` bilingual roster parser (`importer.py`).
+  - `roster/`: Course & Student CRUD plus `.csv`/`.xlsx` bilingual roster parser (`importer.py`); per Ex2 Q&A #6, student rosters omit national ID numbers (`ת"ז`), keeping `Student.id_number` optional/nullable solely for backward schema safety.
   - `attendance/`: Session lifecycle, Haversine GPS validation, `DeviceLock` enforcement, unlisted `AttendanceAlert` handling, YOLOv8 integration, and `.csv`/`.xlsx` exports.
   - `homework/`: `Assignment` CRUD (`403` lecturer guard), timezone-aware `due_date` gate, `.zip`/`.pdf`/GitHub zipball extractor, `assignment_id`-scoped LLM grading & peer comparison, and Cross-Student Matrix.
   - `polls/` & `comments/`: Instant QR polling with `uq_poll_voter` deduplication and public/private/anonymous Q&A with `author_student_id` ownership preservation.
@@ -312,7 +312,7 @@ sequenceDiagram
     DB-->>API: Active Lesson + device_lock_seconds=0
     API-->>StuUI: Session Open (course, lesson, radius_meters)
 
-    Student->>StuUI: Confirm Name/ID & tap "Check In"
+    Student->>StuUI: Confirm Full Name & tap "Check In"
     StuUI->>StuUI: navigator.geolocation.getCurrentPosition()
     StuUI->>API: POST /api/attendance/checkin (token, full_name, lat, lng, fingerprint)
 

@@ -1,82 +1,109 @@
-# ClassPulse — Smart Classroom & Pedagogical AI Platform
+# ClassPulse (`I2SEex2`) — Smart Classroom & Pedagogical AI Platform
 
-**ClassPulse** is a full-stack, mobile-ready academic classroom platform engineered for university courses (*Introduction to Software Engineering — Ex2*). It unifies **anti-proxy QR & GPS attendance**, **YOLOv8 computer-vision headcount verification**, **on-the-spot classroom polling**, **structured live/offline student Q&A**, **lecturer-managed homework assignments with deadline enforcement and assignment-scoped LLM peer comparison**, and **automated lecture video pedagogical evaluation** inside a clean, Apple-inspired web interface.
+> **Ariel University — Introduction to Software Engineering (OOP / OOD)**  
+> **Ex2: Vibe Coding & Deep Designing — Web-Based Teaching Tool**
+>
+> - **Live Web Application (Netlify — Desktop & Smartphone KISS App):** [https://i2seex2.netlify.app](https://i2seex2.netlify.app)
+> - **Live Backend API & Interactive Swagger Docs (Render):** [https://i2seex2.onrender.com/docs](https://i2seex2.onrender.com/docs)
+> - **Live API Health Endpoint:** [https://i2seex2.onrender.com/api/health](https://i2seex2.onrender.com/api/health)
+> - **Demo Lecturer Unlock PIN:** `3358`
+
+**ClassPulse (`I2SEex2`)** is a standalone, mobile-ready, LLM-native classroom web application built to replace fragmented, clunky academic utilities with a fast, **KISS (Keep It Simple, Stupid)** teaching toolkit. It unifies **one-tap smartphone QR & GPS attendance**, **YOLOv8/OpenCV classroom photo student counting**, **online/offline CSV & Excel attendance spreadsheets**, **real-time & offline student comments**, **on-the-spot KISS polls**, **ML/LLM summaries for Zoom/Meet/Google Classroom lecture recordings**, and **deep assignment-scoped LLM homework reviews with peer comparisons**.
 
 ---
 
-## 1. Problem Statement & Project Scope (Checklist Item #1)
+## 1. Problem Statement & Project Scope (To-Do Checklist Item #1)
 
-### Classroom Pain Points Addressed
-University courses suffer from fragmented tooling and manual administrative bottlenecks:
-1. **Slow & Proxy-Prone Attendance:** Paper sign-in sheets waste lecture time, while naive QR links are shared remotely in student chat groups ("buddy punching") without verifying physical classroom presence or limiting one check-in per device.
-2. **Disconnected Classroom Engagement:** Live Q&A, anonymous feedback, and quick comprehension polls are scattered across external messaging apps with no link to specific courses or sequential lessons.
-3. **Opaque & Uncontextualized Homework Feedback:** Students submit code archives without immediate architectural feedback or any sense of how their design compares to class peers, while lecturers lack cross-student architectural comparison tools and strict deadline enforcement in lightweight course tools.
-4. **Lack of Pedagogical Self-Review for Lecturers:** Reviewing a 90-minute recorded lecture (`.mp4` or YouTube) to extract structured summaries, pacing insights, *Points to Preserve*, and *Points for Improvement* is prohibitively time-consuming.
+### Problem Statement
+As stated in the Ex2 challenge: *"The current use of online teaching tools are not 'doing it' — we need better, simpler, and LLM-ready tools for proper learning."*  
+In university classrooms today:
+1. **Manual & Spoof-Prone Attendance:** Paper sign-in sheets waste lecture time, while static links are shared in chat groups ("buddy punching") without verifying physical classroom presence, counting actual attendees in the room, or exporting clean spreadsheets.
+2. **Scattered Student Feedback & Polling:** Real-time questions, offline course suggestions, and quick comprehension checks are split across external apps with no connection to course lessons.
+3. **Shallow Video Summaries:** Built-in auto-summaries from conferencing tools (e.g., Zoom's default summary — *"nothing to write home about"*) miss technical terminology, chronological structure, and actionable pedagogical coaching.
+4. **Isolated Homework Grading:** Students submit code or GitHub repositories without immediate design feedback or any insight into how their OOP architecture compares against classmates solving the exact same assignment.
 
 ### Target Users
-- **Lecturers (Course Instructors & TAs):** Unlock Lecturer Mode via PIN (`3358`) to manage courses and rosters, open geolocated QR attendance sessions, run local YOLOv8 classroom photo headcounts, publish polls, reply to public/private student comments, create homework assignments with deadlines, run cross-student comparison audits, and generate pedagogical lecture evaluations.
-- **Students:** Access a frictionless mobile-first interface (with a Demo Quick-Login Identity Bar and QR deep-linking) to check in within the classroom GPS radius, vote in live polls, post named/anonymous or lecturer-private questions, submit homework solutions before assignment deadlines, and receive instant AI reviews with anonymized peer comparisons.
+- **Lecturers (Course Instructors & TAs):** Unlock Lecturer Mode via PIN (`3358`) to manage courses and rosters, project geolocated QR attendance codes, count students automatically from a classroom photo via **YOLOv8**, export online/offline `.csv`/`.xlsx` spreadsheets, launch on-the-spot polls, respond to public/private student comments, publish homework assignments with deadlines, run cross-student comparison matrices, and generate ML/LLM lecture video summaries.
+- **Students:** Open the lightweight mobile web app ([https://i2seex2.netlify.app](https://i2seex2.netlify.app)) on any smartphone—with zero app-store installation—to check in via QR, vote in live polls, post real-time or offline comments/suggestions (public, lecturer-private, or anonymous), submit homework before the deadline, and read individualized AI design reviews with anonymized peer comparisons.
 
-### Scope Boundaries
+### Assignment Guidelines & Q&A Compliance
+- **Standalone KISS Web App (Guideline #1):** Requires **no integration with Moodle, Zoom APIs, or מידע אישי (Personal Information Portal)**. Everything runs self-contained in the browser and is ready for a live 10-minute classroom demo.
+- **Student Privacy — No ID Numbers (`ת"ז`) in Rosters (Q&A #6):** Per Q&A #6 (*"delete the ID# from the list of students"*), student rosters, CSV/Excel imports, and attendance check-ins operate by **Student Name** without requiring or exposing national/student ID numbers (`ת"ז`) in class lists (an optional nullable legacy field is retained strictly for backward schema safety).
+- **Vibe Coding & Deep Designing Philosophy (Guideline #2–#3 & Item #10):** Combines rigorous upfront OOD/SRS/Diagram engineering with proven open-source building blocks (`FastAPI`, `SQLAlchemy`, `React`, `Leaflet`, `Ultralytics YOLOv8`, `FFmpeg`) composed into a cohesive working production system.
 
-| In-Scope (Implemented in Repository) | Out-of-Scope (Explicitly Excluded) |
+### Explicit Scope Boundaries
+
+| In-Scope (Implemented & Deployed Live) | Out-of-Scope (Explicitly Excluded per Guidelines) |
 | :--- | :--- |
-| Multi-course & sequential lesson management (`Lesson 1..N`) with `.csv` / `.xlsx` roster import & export | University-wide ERP / Moodle gradebook SSO integration (SAML / Shibboleth / OAuth2) |
-| Time-limited (`15 min`) QR attendance with Haversine GPS radius check, Leaflet map pin/circle picker, `HttpOnly` cookie + SHA-256 device fingerprint lock, and unlisted-student alerts | Native iOS / Android mobile app store binaries (delivered as a responsive mobile web SPA) |
-| Local **YOLOv8** (`yolov8n.pt`) classroom photo person detection with numbered bounding-box annotations to spot proxy check-ins | Facial recognition or biometric identification of individual students (strictly privacy-preserving headcount only) |
-| Lecturer-created **Assignments** with timezone-aware deadlines (`due_date`), backend deadline enforcement, and `assignment_id`-scoped LLM grading + peer comparison + Cross-Student Matrix | Sandboxed container execution of untrusted student binaries (analysis is static source/AST/LLM code review) |
-| On-the-spot multiple-choice **Polls** (`2–5` options) with instant QR projection and live percentage bar charts | Proctored timed online exams or multi-question quiz banks |
-| **Live & Offline Comments** scoped to General Course or specific Lessons, supporting Public, Lecturer-Private, and Anonymous modes | Real-time peer-to-peer student chat rooms or direct messaging between students |
-| Lecturer-only **Lecture Video Summarization** supporting YouTube URLs, raw transcripts, and large `.mp4` uploads via FFmpeg `16 kHz` mono preprocessing + silence-aware chunking + `.md`/`.docx`/`.pdf` export | Live video streaming / WebRTC classroom conferencing |
-| Multi-provider **BYOK (Bring Your Own Key)** AI slide-over drawer (`Google Gemini`, `Anthropic Claude`, `OpenAI GPT`) + Zero-FOUC `Light` / `Dark` / `System` theme engine | Centralized paid SaaS billing or server-side storage of user personal API keys in the database |
+| Multi-course & sequential lesson (`Lesson 1..N`) management with privacy-safe roster import & online/offline `.csv` / `.xlsx` spreadsheets | External integration with **Moodle**, **Zoom OAuth**, or university **מידע אישי** portals |
+| Smartphone QR attendance (`15 min` window) + Leaflet GPS radius check + `HttpOnly`/SHA-256 device lock + local **YOLOv8** classroom photo headcount | Requiring or displaying sensitive student national ID numbers (`ת"ז`) on class rosters, or facial/biometric recognition |
+| Real-time & offline **Comments / Suggestions** (`public`, `private` to lecturer, and `anonymous` with author reply tracking) | Peer-to-peer student direct messaging or unmoderated chat rooms |
+| On-the-spot **KISS Polls** (`2–5` options) with instant QR projection and live percentage bar charts | Proctored multi-hour online exams |
+| Lecturer-only **ML Lecture Video Summarization** for Zoom / Google Meet / Google Classroom `.mp4` recordings (FFmpeg `16 kHz` mono + chunked STT) & YouTube links | Live WebRTC video conferencing hosting |
+| Lecturer-created **Assignments** with deadlines (`due_date`), deep LLM homework review (files, `.zip`, GitHub repos), and `assignment_id`-scoped peer comparison | Executing untrusted student binaries inside server containers (analysis is static source/architectural LLM review) |
+| Multi-provider **BYOK** AI Settings drawer (`Gemini`, `Claude`, `OpenAI`) + Apple-inspired `Light` / `Dark` / `System` UI | Storing personal user API keys in server database tables |
 
 ---
 
-## 2. Key Features Implemented
+## 2. Ex2 Core Features Implemented (Features #1–#5)
 
-- **Geolocated Anti-Proxy QR Attendance (`/attendance`, `/attendance/checkin`):**
-  - Interactive **Leaflet** classroom map picker (`LocationPickerMap.jsx`) with OpenStreetMap Nominatim address search, draggable pin, browser GPS auto-locate, and live visual radius circle (`15m–500m`).
-  - Backend **Haversine** great-circle distance validation (`calculate_distance_meters`), `15-minute` countdown timer, automatic expired-session synchronization, and dual-layer **Device Lock** (`device_lock_token` `HttpOnly` cookie + browser hardware/canvas SHA-256 fingerprint).
-  - Automatic detection of unlisted QR attendees (`AttendanceAlert`) with one-click lecturer approval or removal, plus `.csv` / `.xlsx` session and course-wide attendance exports.
-- **Local YOLOv8 Classroom Headcount Verification (`backend/core/vision.py`):**
-  - Runs local `ultralytics` **YOLOv8** (`yolov8n.pt`, COCO class `0` = `person`) on uploaded classroom photos—requiring zero external LLM API keys—and renders numbered emerald bounding boxes (`#1..#N`), confidence scores, and discrepancy alerts when digital check-ins exceed physical headcount.
-- **Deadline-Enforced Assignments & Assignment-Scoped AI Grading (`/homework`):**
-  - Lecturers create structured `Assignment` records with a **Title**, **Instructions / Grading Rubric**, and timezone-aware **Due Date (`due_date`)**.
-  - Students select strictly from published assignments, view live countdowns and `Open` / `Submitted` / `Closed (Deadline Passed)` badges, and upload source files, `.zip` archives, `.pdf` documents, pasted code, or public GitHub repository URLs before the deadline.
-  - Backend enforces `now_utc() <= due_date` and isolates LLM peer-comparison context strictly to `WHERE assignment_id = current_submission.assignment_id`, ensuring submissions from different assignments never mix. Lecturers also have a one-click **Cross-Student Comparison Matrix** per assignment.
-- **On-the-Spot KISS Polls (`/polls`):**
-  - Lecturers launch 2–5 option polls in seconds with a scannable QR code; duplicate votes are prevented via composite voter keys (`student_id` + device fingerprint).
-- **Live & Offline Course Comments (`/comments`):**
-  - Supports **Public** class questions, **Private (Lecturer-Only)** feedback, and **Anonymous** posts (preserving `author_student_id` ownership so anonymous authors still see their own private threads and lecturer replies as `"Anonymous Student (You)"`).
-- **ML Lecture Video Summarization & Pedagogical Evaluation (`/summary`):**
-  - Restricted strictly to Lecturer Mode. Supports YouTube URLs (`youtube-transcript-api`), `.txt`/`.vtt`/`.srt` transcripts, and full lecture `.mp4`/`.mov`/`.webm` recordings via an **FFmpeg** `16 kHz` mono speech-band audio extraction and silence-aware chunking pipeline (`audio_pipeline.py`), producing a 5-part bilingual (Hebrew RTL / English) pedagogical evaluation exportable to **Markdown (`.md`)**, **Word (`.docx`)**, and **PDF (`.pdf`)**.
-- **Apple-Inspired UI & BYOK Multi-Provider AI Drawer:**
-  - Built with semantic CSS custom properties (`index.css`, `App.css`), glassmorphic sticky navigation (`backdrop-filter: saturate(180%) blur(20px)`), zero-FOUC `Light` / `Dark` / `System` appearance switching, and a right-edge slide-over AI configuration drawer supporting **Google Gemini**, **Anthropic Claude**, and **OpenAI GPT** with live model discovery (`GET /api/ai/models`) and connection testing (`POST /api/ai/test`).
+1. **Core Feature 1 (Main Feature) — Automatic/Simple Attendance, YOLOv8 Photo Student Count & Online/Offline Spreadsheets (`/attendance`):**
+   - **Smartphone Check-In:** Lecturer pins the classroom on an interactive **Leaflet** map (`LocationPickerMap.jsx`) and projects a 15-minute QR code; students scan and check in with one tap inside the Haversine GPS radius, protected by a dual-layer `DeviceLock` against proxy check-ins.
+   - **Automatic Classroom Photo Counting (YOLOv8 + OpenCV/Pillow):** Lecturer snaps/uploads a photo of the lecture hall (`POST /api/attendance/lessons/{id}/photo-headcount`); local **YOLOv8** (`yolov8n.pt`, COCO `person` class) counts attendees automatically without needing an LLM API key, renders numbered emerald bounding boxes (`#1..#N`), and flags discrepancies against digital check-ins.
+   - **Online & Offline Spreadsheets:** Live searchable/filterable online attendance table (`נוכח` / `לא נוכח`) paired with one-click offline **CSV (`.csv`)** and **Excel (`.xlsx`)** exports per lesson and across the entire course (`GET /api/attendance/export`, `GET /api/attendance/export-course`).
+2. **Core Feature 2 — Real-Time & Offline Student Comments & Suggestions (`/comments`):**
+   - Students submit comments or course suggestions either live during an active lesson or offline under General Course scope, choosing **Public**, **Lecturer-Private**, or **Anonymous** mode (preserving `author_student_id` so anonymous students still see lecturer replies as `"Anonymous Student (You)"`).
+3. **Core Feature 3 — On-the-Spot KISS Polls (`/polls`):**
+   - Lecturers launch a 2–5 option question on current learning material in under 10 seconds with an instant scannable QR code; students vote from their smartphones (`1` vote per student/device) while live percentage bars update on screen.
+4. **Core Feature 4 — ML/AI Summary for Recorded Class Videos (`/summary`):**
+   - Built for lecture videos recorded via **Zoom, Google Meet, Google Classroom** (`.mp4`, `.mov`, `.webm`), YouTube URLs, or caption files (`.vtt`, `.srt`, `.txt`).
+   - Streams video uploads through an **FFmpeg** `16 kHz` mono speech-band preprocessor with silence-aware chunking (`audio_pipeline.py`), generating a rich 5-part bilingual (Hebrew RTL / English) pedagogical evaluation (*Executive Summary*, *Chronological & Pedagogical Evaluation*, *Points to Preserve*, *Points for Improvement*, *Action Items*) exportable to **`.md`**, **`.docx`**, and **`.pdf`**.
+5. **Core Feature 5 — Deep LLM Homework Review & Assignment-Scoped Peer Comparison (`/homework`):**
+   - Lecturers publish `Assignment` records with a **Title**, **Instructions / Rubric**, and timezone-aware **Deadline (`due_date`)**.
+   - Students select an open assignment and submit code files, `.zip` archives, `.pdf` docs, or **public GitHub repository URLs** (per Q&A #4) before `due_date` (late submissions are blocked on both UI and backend).
+   - The grading engine evaluates correctness, SOLID/OOP design, strengths, and improvements while comparing the student's work **strictly against anonymized peer submissions in the exact same `assignment_id`**, alongside a lecturer **Cross-Student Comparison Matrix**.
 
 ---
 
-## 3. Tech Stack & Architecture Overview
+## 3. Ex2 To-Do Checklist Traceability (`#1–#12`)
+
+| # | Ex2 To-Do Item | Deliverable / Location in Repository |
+| :-: | :--- | :--- |
+| **1** | Create repository; define problem & scope in `README` | [Section 1 of `README.md`](#1-problem-statement--project-scope-to-do-checklist-item-1) |
+| **2** | Live repository & deployed application ready for submission | Web App: [https://i2seex2.netlify.app](https://i2seex2.netlify.app) · API Docs: [https://i2seex2.onrender.com/docs](https://i2seex2.onrender.com/docs) |
+| **3** | Perform technical-related tools report (tested in real life) | [`docs/tools_report.md`](./docs/tools_report.md) |
+| **4** | Define a Statement of Work (`SoW`) document | [`docs/SoW.md`](./docs/SoW.md) |
+| **5** | Define a Software Requirements Specification (`SRS`) | [`docs/SRS.md`](./docs/SRS.md) |
+| **6** | Define main use cases (client stories) | [`docs/client_stories.md`](./docs/client_stories.md) |
+| **7** | Define main software components | [`docs/architecture_and_diagrams.md` — Section 1](./docs/architecture_and_diagrams.md#1-main-software-components-checklist-item-7) |
+| **8** | Define low-level class diagrams & sequence diagrams | [`docs/architecture_and_diagrams.md` — Sections 2 & 3](./docs/architecture_and_diagrams.md#2-low-level-class-diagram-checklist-item-8) |
+| **9** | Define a testing strategy addressing the classes in #7/#8 | [`docs/testing_strategy.md`](./docs/testing_strategy.md) + `24` automated tests in [`backend/tests/`](./backend/tests/) |
+| **10** | Implement (vibe code + compose) a KISS demo web application | Full-stack app in [`./frontend`](./frontend/) + [`./backend`](./backend/) |
+| **11** | Perform a live demo in class | Deployed live at [https://i2seex2.netlify.app](https://i2seex2.netlify.app) (plus local / Cloudflare Tunnel support) |
+| **12** | Conclude the assignment; short description of results | [`docs/conclusion.md`](./docs/conclusion.md) |
+
+---
+
+## 4. Tech Stack & Repository Layout
 
 | Layer | Technologies Used |
 | :--- | :--- |
-| **Frontend SPA** | React 19 (`19.3.1`), Vite 8 (`8.3.x`), Custom History API Router (`router.jsx`), Leaflet & React-Leaflet (`LocationPickerMap.jsx`), Semantic CSS Custom Properties (Light/Dark/System themes) |
-| **Backend API** | Python 3.11+, FastAPI (`0.165.0`), Uvicorn (`0.54.0`), Pydantic v2, Modular Router/Service/Model architecture |
-| **Database & ORM** | SQLAlchemy `2.1` (`DeclarativeBase` + typed `Mapped` columns), **Neon Serverless PostgreSQL** (`psycopg` v3) in cloud/multi-device setups with automatic fallback to local **SQLite** (`WAL` mode) and idempotent startup schema migrations |
-| **AI, Vision & Media** | Multi-Provider REST AI Client (`Google Gemini`, `Anthropic Claude`, `OpenAI GPT` + `Whisper`), `google-genai`, `youtube-transcript-api`, `ultralytics` **YOLOv8** + Pillow + OpenCV-Headless, **FFmpeg / FFprobe** (`16 kHz` mono speech pipeline) |
-| **Data Import / Export** | `pandas`, `openpyxl` (`.csv` / `.xlsx` roster & attendance matrices), `qrcode[pil]`, built-in `.docx` (OOXML) & `.pdf` report generators |
-
-### Repository Layout
+| **Frontend SPA (Netlify)** | React 19 (`19.3.1`), Vite 8 (`8.3.x`), Custom History API Router (`router.jsx`), Leaflet & React-Leaflet (`LocationPickerMap.jsx`), Apple-inspired CSS Variables (`Light` / `Dark` / `System`) |
+| **Backend API (Render Docker)** | Python `3.11+`, FastAPI (`0.165.0`), Uvicorn (`0.54.0`), Pydantic v2, Modular Router/Service/Model architecture |
+| **Database & ORM (Neon / SQLite)** | SQLAlchemy `2.1`, **Neon Serverless PostgreSQL** (`psycopg` v3, `pool_pre_ping=True`, `pool_recycle=300`) with automatic local **SQLite (`WAL`)** fallback |
+| **AI, Vision & Media** | Multi-Provider BYOK Client (`Google Gemini`, `Anthropic Claude`, `OpenAI GPT` + `Whisper`), `youtube-transcript-api`, `ultralytics` **YOLOv8** + OpenCV-Headless + Pillow, **FFmpeg / FFprobe** (`16 kHz` mono speech pipeline) |
+| **Spreadsheets & Exports** | `pandas`, `openpyxl` (`.csv` / `.xlsx` attendance & roster files), `qrcode[pil]`, built-in `.docx` & `.pdf` report generators |
 
 ```text
 .
-├── README.md                          # Project overview, scope, setup & documentation index
+├── README.md                          # Live demo links, problem & scope, Ex2 checklist matrix & setup guide
 ├── docs/                              # Complete Software Engineering documentation suite
 │   ├── SoW.md                         # Statement of Work (Checklist Item #4)
 │   ├── SRS.md                         # Software Requirements Specification (Checklist Item #5)
 │   ├── client_stories.md              # User Stories & Structured Use Cases (Checklist Item #6)
-│   ├── architecture_and_diagrams.md   # Components, Class Diagrams & Sequence Diagrams (Items #7 & #8)
-│   ├── tools_report.md                # Technical Tools Evaluation Report (Checklist Item #3)
-│   ├── testing_strategy.md            # Testing Strategy & Class-Level Test Plan (Checklist Item #9)
+│   ├── architecture_and_diagrams.md   # Main Components, Class Diagram & Sequence Diagrams (Items #7 & #8)
+│   ├── tools_report.md                # Real-Life Technical Tools Evaluation Report (Checklist Item #3)
+│   ├── testing_strategy.md            # Class-Aligned Testing Strategy & Test Plan (Checklist Item #9)
 │   └── conclusion.md                  # Assignment Conclusion & Results Summary (Checklist Item #12)
 ├── Dockerfile                         # Production Docker image (python:3.11-slim + FFmpeg + CPU YOLOv8) for Render
 ├── .dockerignore                      # Excludes .venv, caches, .git, secrets, tests, and frontend from Docker context
@@ -97,7 +124,7 @@ University courses suffer from fragmented tooling and manual administrative bott
     ├── public/
     │   └── _redirects                 # Netlify SPA fallback rule (/* /index.html 200)
     └── src/
-        ├── api/client.js              # VITE_API_URL wrapper (Device ID/Fingerprint, Lecturer PIN, BYOK AI headers)
+        ├── api/client.js              # Smart API URL resolver (Netlify -> Render, Local/Tunnel -> Vite proxy)
         ├── context/                   # RoleContext (PIN gate + Student Quick-Login) & ThemeContext
         ├── components/                # Glassmorphic Navbar, RoleSwitcher, ThemeSwitcher, AISettingsModal, StudentIdentityBar
         └── features/                  # Feature pages (attendance, comments, polls, summary, homework)
@@ -105,135 +132,68 @@ University courses suffer from fragmented tooling and manual administrative bott
 
 ---
 
-## 4. Setup, Installation & Running Instructions
+## 5. Local Setup, Testing & Running Instructions
 
 ### Prerequisites
-- **Python** `3.11+` (tested with Python `3.12`)
-- **Node.js** `20+` and `npm`
-- **FFmpeg & FFprobe** installed on system `PATH` (required only when uploading `.mp4`/video files for Lecture Summarization; YouTube URLs and pasted transcripts work without FFmpeg)
+- **Python** `3.11+` · **Node.js** `20+` & `npm` · **FFmpeg & FFprobe** on `PATH` *(needed only for `.mp4` video uploads; YouTube & text transcripts work without FFmpeg)*.
 
-### Step 1 — Backend Setup (`./backend`)
-
+### Step 1 — Start the Backend (`./backend`)
 ```powershell
 cd backend
 python -m venv .venv
-
-# Windows PowerShell:
-.\.venv\Scripts\Activate.ps1
-# macOS / Linux:
-# source .venv/bin/activate
-
+.\.venv\Scripts\Activate.ps1   # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+python app.py
+# Local API: http://localhost:8000 | Swagger Docs: http://localhost:8000/docs
 ```
 
-### Step 2 — Environment Variables (Optional `.env`)
-ClassPulse runs **zero-config out of the box** using a local SQLite database (`backend/attendance.db`) and browser-supplied BYOK API keys. To use **Neon PostgreSQL** or server-level fallback keys, create `backend/.env` (or root `.env`):
-
-| Variable | Default | Description |
-| :--- | :--- | :--- |
-| `DATABASE_URL` | `sqlite:///.../backend/attendance.db` | Optional Neon/PostgreSQL connection string (`postgres://` or `postgresql://`); normalized to `postgresql+psycopg://` with `pool_pre_ping=True` & `pool_recycle=300` |
-| `ALLOWED_ORIGINS` | `http://localhost:5173,...` | Comma-separated allowed CORS origins in production (e.g., `http://localhost:5173,https://your-app.netlify.app`) |
-| `LECTURER_PIN` | `3358` | 4-digit Lecturer Mode access code verified via `X-Lecturer-Pin` |
-| `HOST` / `PORT` | `0.0.0.0` / `8000` | FastAPI bind address and port |
-| `SESSION_DURATION_SECONDS` | `900` (`15 min`) | QR attendance window duration before automatic expiration |
-| `DEVICE_LOCK_SECONDS` | `900` (`15 min`) | Cooldown duration preventing a single device from checking in multiple students |
-| `STRICT_FINGERPRINT_LOCK` | `true` | Blocks repeat check-ins by SHA-256 browser/hardware fingerprint even if cookies are cleared |
-| `PUBLIC_APP_URL` | *(auto-detected)* | Optional public origin override for QR codes (e.g., Cloudflare Tunnel or Render URL) |
-| `GEMINI_API_KEY` | *(none)* | Optional server fallback key when no BYOK key is set in the browser drawer |
-| `ANTHROPIC_API_KEY` | *(none)* | Optional server fallback key for Claude models |
-| `OPENAI_API_KEY` | *(none)* | Optional server fallback key for OpenAI GPT & Whisper STT |
-| `STT_MAX_UPLOAD_MB` | `20.0` | Max extracted MP3 size before automatic silence-aware audio chunking (5 MB margin below OpenAI's 25 MB limit) |
-
-Start the FastAPI backend:
-
-```powershell
-cd backend
-.\.venv\Scripts\python.exe app.py
-# API running at http://localhost:8000 (Health check: http://localhost:8000/api/health)
-```
-
-### Step 3 — Frontend Setup (`./frontend`)
-
-In a second terminal:
-
+### Step 2 — Start the Frontend (`./frontend`)
 ```powershell
 cd frontend
 npm install
 npm run dev
-# Frontend running at http://localhost:5173 (proxies /api/* -> http://127.0.0.1:8000)
+# Local Web App: http://localhost:5173 (proxies /api/* -> http://127.0.0.1:8000)
+```
+### Step 3(recommended) — Start a tunnel(cloudflare)
+```cmd
+winget install --id Cloudflare.cloudflared
+npx cloudflared tunnel --url http://localhost:5173
 ```
 
-> **Single-Port Production / Demo Mode:** Run `npm --prefix frontend run build` once; `backend/app.py` automatically detects `frontend/dist` and serves both the React SPA and `/api/*` endpoints from `http://localhost:8000/`.
-
-### Quick Demo Credentials
-- **Lecturer Mode Unlock PIN:** `3358` (click **Lecturer** in the top-right navbar).
-- **AI Key Setup:** Click the **Key icon (`GEMINI` / `CLAUDE` / `OPENAI`)** in the top-right navbar to open the slide-over AI Settings drawer, paste your API key, click **Refresh Models**, and click **Save Settings**.
-
-### Step 4 — Running the Automated Test Suite (`pytest`)
-All backend unit and API integration tests run offline against an isolated per-test SQLite database with mocked AI/vision/media services (zero production/local DB writes and zero API credit consumption):
-
+### Step 4 — Run the Automated Test Suite (`pytest`)
+All 24 unit and integration tests run offline against an isolated per-test SQLite database with mocked AI/vision/media services:
 ```powershell
-# From the repository root:
 .\backend\.venv\Scripts\python.exe -m pytest -v
-
-# Or with the backend virtualenv activated:
-pytest -v
 ```
 
----
+### Environment Variables Summary
 
-## 5. Production Deployment Guide (Render + Netlify + Neon PostgreSQL)
-
-ClassPulse is pre-configured for split-tier cloud deployment using **Neon** (serverless PostgreSQL), **Render** (Dockerized FastAPI backend), and **Netlify** (static React/Vite SPA).
-
-### 5.1 Database — Neon Serverless PostgreSQL
-1. Create a new project in [Neon](https://neon.tech) and copy the pooled connection string (`postgresql://USER:PASSWORD@ep-...neon.tech/neondb?sslmode=require`).
-2. No manual SQL setup is required: on first startup, `init_db()` automatically creates all tables, indexes, and the default course, while `create_engine(..., pool_pre_ping=True, pool_recycle=300)` prevents stale serverless connection drops.
-
-### 5.2 Backend — Render (Docker Web Service)
-1. In [Render](https://render.com), click **New + -> Web Service** and connect this GitHub repository.
-2. Configure the service settings:
-   - **Language / Runtime:** `Docker`
-   - **Root Directory:** *(leave blank — uses root `./Dockerfile` and `./.dockerignore`)*
-   - **Dockerfile Path:** `./Dockerfile`
-   - **Container Start Command:** Automatically runs `sh -c "uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}"` (dynamically binding to Render's injected `$PORT`).
-   - **Health Check Path:** `/api/health`
-3. Add the following **Environment Variables** in Render (see [`backend/.env.example`](./backend/.env.example)):
-
-   | Key | Value |
-   | :--- | :--- |
-   | `DATABASE_URL` | `postgresql://USER:PASSWORD@ep-...neon.tech/neondb?sslmode=require` |
-   | `ALLOWED_ORIGINS` | `https://your-app.netlify.app,http://localhost:5173` |
-   | `PUBLIC_APP_URL` | `https://your-app.netlify.app` *(ensures generated QR codes link to your Netlify domain)* |
-   | `LECTURER_PIN` | `3358` *(or your custom 4-digit lecturer PIN)* |
-   | `GEMINI_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | *(Optional fallback keys; users can also set BYOK keys in the UI drawer)* |
-
-4. Deploy the service and note your Render backend URL (e.g., `https://classpulse-backend.onrender.com`).
-
-### 5.3 Frontend — Netlify (Static Vite SPA)
-1. In [Netlify](https://app.netlify.com), click **Add new site -> Import an existing project** and select this GitHub repository.
-2. Build settings are detected automatically from [`netlify.toml`](./netlify.toml) (and SPA deep-link routing is enforced by both `netlify.toml` and [`frontend/public/_redirects`](./frontend/public/_redirects)):
-   - **Base directory:** `frontend`
-   - **Build command:** `npm run build`
-   - **Publish directory:** `frontend/dist` *(or `dist` relative to `frontend`)*
-3. Under **Site configuration -> Environment variables**, set (see [`frontend/.env.example`](./frontend/.env.example)):
-
-   | Key | Value |
-   | :--- | :--- |
-   | `VITE_API_URL` | `https://classpulse-backend.onrender.com` *(no trailing slash needed)* |
-
-4. Trigger a deploy. Once Netlify assigns your production domain (`https://your-app.netlify.app`), ensure it is listed in `ALLOWED_ORIGINS` and `PUBLIC_APP_URL` on Render.
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | Local SQLite (`attendance.db`) | Neon PostgreSQL URL (`postgres://` or `postgresql://`), normalized to `postgresql+psycopg://` with `pool_pre_ping=True` & `pool_recycle=300` |
+| `ALLOWED_ORIGINS` | Local & tunnel origins | Comma-separated CORS origins in production (`https://i2seex2.netlify.app,http://localhost:5173`) |
+| `PUBLIC_APP_URL` | *(auto-detected)* | Public frontend URL encoded into generated QR codes (`https://i2seex2.netlify.app`) |
+| `LECTURER_PIN` | `3358` | 4-digit Lecturer Mode access code verified via `X-Lecturer-Pin` |
+| `SESSION_DURATION_SECONDS` / `DEVICE_LOCK_SECONDS` | `900` (`15 min`) | QR session expiration window and anti-proxy per-device cooldown |
+| `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | *(none)* | Optional server fallback AI keys (users can also enter BYOK keys in the top-right UI drawer) |
+| `VITE_API_URL` *(Frontend)* | `""` (relative `/api`) | Set on Netlify to `https://i2seex2.onrender.com`; leave empty locally or on Cloudflare Tunnels |
 
 ---
 
-## 6. Documentation Index (`/docs`)
+## 6. Live Production Deployment Architecture (Netlify + Render + Neon)
 
-All formal Software Engineering deliverables are maintained in the [`/docs`](./docs/) directory:
+- **Frontend — Netlify ([https://i2seex2.netlify.app](https://i2seex2.netlify.app)):** Built from `frontend/` (`npm run build` -> `frontend/dist`) via [`netlify.toml`](./netlify.toml) and [`frontend/public/_redirects`](./frontend/public/_redirects) (`/* /index.html 200`), configured with `VITE_API_URL=https://i2seex2.onrender.com`.
+- **Backend — Render Docker Web Service ([https://i2seex2.onrender.com/docs](https://i2seex2.onrender.com/docs)):** Built from root [`Dockerfile`](./Dockerfile) (`python:3.11-slim` + `ffmpeg` + CPU `torch`/`ultralytics`), running `uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}` with `ALLOWED_ORIGINS=https://i2seex2.netlify.app,http://localhost:5173` and `PUBLIC_APP_URL=https://i2seex2.netlify.app`.
+- **Database — Neon Serverless PostgreSQL:** Connected via `DATABASE_URL` with `sslmode=require`, `pool_pre_ping=True`, and `pool_recycle=300`.
 
-1. **[Statement of Work (`docs/SoW.md`)](./docs/SoW.md)** — Project background, objectives, modular deliverables, project phases/milestones, assumptions, constraints, and acceptance criteria *(Checklist Item #4)*.
-2. **[Software Requirements Specification (`docs/SRS.md`)](./docs/SRS.md)** — User roles, complete Functional Requirements (`FR-*`), Non-Functional Requirements (`NFR-*`), and full REST API endpoint catalog *(Checklist Item #5)*.
-3. **[Client Stories & Use Cases (`docs/client_stories.md`)](./docs/client_stories.md)** — User stories with acceptance criteria and structured Use Case specifications covering main and error flows *(Checklist Item #6)*.
-4. **[Architecture, Class & Sequence Diagrams (`docs/architecture_and_diagrams.md`)](./docs/architecture_and_diagrams.md)** — Software component breakdown, low-level Mermaid `classDiagram` of SQLAlchemy models & services, and end-to-end Mermaid `sequenceDiagram`s *(Checklist Items #7 & #8)*.
-5. **[Technical Tools Evaluation Report (`docs/tools_report.md`)](./docs/tools_report.md)** — Comparative evaluation and hands-on engineering trade-offs across FastAPI, React + Vite + CSS Tokens, PostgreSQL/SQLite, Multi-LLM BYOK, FFmpeg, Leaflet, and YOLOv8 *(Checklist Item #3)*.
-6. **[Testing Strategy & Class-Level Test Plan (`docs/testing_strategy.md`)](./docs/testing_strategy.md)** — Multi-tier test strategy and concrete test cases mapped directly to backend classes, services, and edge cases *(Checklist Item #9)*.
-7. **[Conclusion & Results Summary (`docs/conclusion.md`)](./docs/conclusion.md)** — Final project outcomes, KISS architectural reflection, key engineering lessons, and future roadmap *(Checklist Item #12)*.
+---
+
+## 7. Documentation Index (`/docs`)
+
+1. **[Statement of Work (`docs/SoW.md`)](./docs/SoW.md)** — Objectives, modular deliverables, milestones, constraints, Q&A compliance, and acceptance criteria *(Item #4)*.
+2. **[Software Requirements Specification (`docs/SRS.md`)](./docs/SRS.md)** — Roles, Functional (`FR-*`) & Non-Functional (`NFR-*`) requirements, and full REST API catalog *(Item #5)*.
+3. **[Client Stories & Use Cases (`docs/client_stories.md`)](./docs/client_stories.md)** — User stories with acceptance criteria and structured Use Case flows *(Item #6)*.
+4. **[Architecture, Class & Sequence Diagrams (`docs/architecture_and_diagrams.md`)](./docs/architecture_and_diagrams.md)** — Component breakdown, low-level Mermaid `classDiagram`, and runtime `sequenceDiagram`s *(Items #7 & #8)*.
+5. **[Technical Tools Evaluation Report (`docs/tools_report.md`)](./docs/tools_report.md)** — Real-life comparative evaluation of FastAPI, React/Vite, Neon/SQLite, YOLOv8, FFmpeg, and LLMs *(Item #3)*.
+6. **[Testing Strategy & Class-Level Test Plan (`docs/testing_strategy.md`)](./docs/testing_strategy.md)** — Multi-tier testing plan mapped to classes/methods and `pytest` suite guide *(Item #9)*.
+7. **[Conclusion & Results Summary (`docs/conclusion.md`)](./docs/conclusion.md)** — Final outcomes, live deployment summary, engineering takeaways, and future roadmap *(Item #12)*.

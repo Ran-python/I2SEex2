@@ -1,6 +1,9 @@
-# Testing Strategy & Class-Level Test Plan — ClassPulse
+# Testing Strategy & Class-Level Test Plan — ClassPulse (`I2SEex2`)
 
 This document defines the multi-tier testing strategy and concrete class-level test cases *(Checklist Item #9)* mapped directly to the software components, SQLAlchemy models, and domain services documented in [`docs/architecture_and_diagrams.md`](./architecture_and_diagrams.md).
+
+- **Live Frontend Under Test (Netlify):** [https://i2seex2.netlify.app](https://i2seex2.netlify.app)
+- **Live Backend API & OpenAPI Explorer (Render):** [https://i2seex2.onrender.com/docs](https://i2seex2.onrender.com/docs)
 
 ---
 

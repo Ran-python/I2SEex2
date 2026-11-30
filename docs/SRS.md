@@ -1,8 +1,9 @@
-# Software Requirements Specification (SRS) — ClassPulse
+# Software Requirements Specification (SRS) — ClassPulse (`I2SEex2`)
 
-**System:** ClassPulse — Smart Classroom & Pedagogical AI Platform  
-**Version:** 2.0  
-**Architecture:** React 19 SPA + FastAPI REST Backend + SQLAlchemy 2.1 (PostgreSQL / SQLite)  
+**System:** ClassPulse (`I2SEex2`) — Smart Classroom & Pedagogical AI Platform  
+**Live Frontend (Netlify):** [https://i2seex2.netlify.app](https://i2seex2.netlify.app)  
+**Live Backend API & OpenAPI Docs (Render):** [https://i2seex2.onrender.com/docs](https://i2seex2.onrender.com/docs)  
+**Architecture:** React 19 SPA + FastAPI REST Backend + SQLAlchemy 2.1 (Neon PostgreSQL / SQLite)  
 
 ---
 
@@ -23,8 +24,8 @@ ClassPulse is a web-based classroom orchestration and AI evaluation system servi
 - **FR-AUTH-01 (Lecturer PIN Verification):** The system shall verify the Lecturer PIN via `POST /api/auth/verify-pin` and enforce `X-Lecturer-Pin` / role validation on lecturer-restricted endpoints, returning `403 Forbidden` on mismatch.
 - **FR-AUTH-02 (Student Quick-Login Context):** The frontend shall provide a persistent Student Identity Bar (`localStorage: student_identity`) allowing students in demo or classroom sessions to select their enrolled `Course` and `Student` profile.
 - **FR-ROSTER-01 (Multi-Course CRUD):** Lecturers shall be able to create (`POST /api/courses`), list (`GET /api/courses`), and cascade-delete (`DELETE /api/courses/{course_id}`) courses. A default course (*"Introduction to Software Engineering"*) shall be seeded automatically if none exists.
-- **FR-ROSTER-02 (Student Roster Management):** Lecturers shall be able to add (`POST /api/students`), edit (`PATCH /api/students/{id}`), remove (`DELETE /api/students/{id}`), and manually toggle presence (`PATCH /api/students/{id}/presence`) for students in a course.
-- **FR-ROSTER-03 (Bulk Spreadsheet Import):** Lecturers shall be able to upload `.csv` or `.xlsx` files up to `5 MB` (`POST /api/students/import`) with automatic English and Hebrew header recognition (`name`/`שם מלא`, `id`/`תעודת זהות`, `email`/`אימייל`) and idempotent upsert by ID number, email, or name.
+- **FR-ROSTER-02 (Student Roster Management & Q&A #6 Privacy):** Lecturers shall be able to add (`POST /api/students`), edit (`PATCH /api/students/{id}`), remove (`DELETE /api/students/{id}`), and manually toggle presence (`PATCH /api/students/{id}/presence`) for students in a course using **Student Name** (and optional email) without requiring student ID numbers (`ת"ז`), in compliance with Ex2 Q&A #6.
+- **FR-ROSTER-03 (Bulk Spreadsheet Import):** Lecturers shall be able to upload `.csv` or `.xlsx` files up to `5 MB` (`POST /api/students/import`) with automatic English and Hebrew header recognition (`name`/`שם מלא`, optional `email`/`אימייל`) and idempotent upsert by name/email (ignoring or omitting `ת"ז` columns from standard class lists).
 
 ### 2.2 Geolocated QR Attendance, Device Lock & YOLOv8 Vision (`FR-ATT`)
 - **FR-ATT-01 (Interactive Classroom Map Setup):** Before opening a session, lecturers shall be able to search an address (OpenStreetMap Nominatim), drag a classroom pin, or auto-detect GPS on an interactive Leaflet map with a visual radius circle (`15m–500m`).
@@ -52,7 +53,7 @@ ClassPulse is a web-based classroom orchestration and AI evaluation system servi
 - **FR-COM-02 (Author Visibility & Lecturer Moderation):** Private comments shall be visible only to the Lecturer and the authoring student (`author_student_id`), even when posted anonymously (`"Anonymous Student (You)"`). Lecturers shall be able to reply, mark resolved (`PATCH /api/comments/{id}`), or delete (`DELETE /api/comments/{id}`).
 
 ### 2.6 ML Lecture Video Summarization (`FR-SUM`)
-- **FR-SUM-01 (Multi-Source Lecture Ingestion):** Lecturers (`PIN 3358`) shall submit YouTube URLs, text/caption files (`.txt`, `.vtt`, `.srt`), pasted transcripts, or `.mp4`/`.mov`/`.webm` video files (`POST /api/summaries/generate`).
+- **FR-SUM-01 (Multi-Source Lecture Ingestion — Zoom / Meet / Google Classroom / YouTube):** Lecturers (`PIN 3358`) shall submit recorded class videos from Zoom, Google Meet, or Google Classroom (`.mp4`, `.mov`, `.webm`), YouTube URLs, text/caption files (`.txt`, `.vtt`, `.srt`), or pasted transcripts (`POST /api/summaries/generate`).
 - **FR-SUM-02 (FFmpeg Audio Preprocessing & Chunked STT):** Uploaded video files shall be streamed to disk (constant RAM), validated via `ffprobe`, stripped to `16 kHz` mono speech-band MP3 via `ffmpeg`, split along natural silence boundaries (with `1.5s` overlap) when exceeding `STT_MAX_UPLOAD_MB` (`20 MB`), transcribed with retry/memoization, and processed asynchronously via job polling (`GET /api/summaries/jobs/{job_id}`).
 - **FR-SUM-03 (5-Section Report & Multi-Format Export):** Reports shall contain *Executive Summary*, *Pedagogical Evaluation*, *Points to Preserve*, *Points for Improvement*, and *Action Items* (preserving English CS terms inside Hebrew RTL reports) and export cleanly to `.md`, `.docx`, and `.pdf` (`GET /api/summaries/{id}/export`).
 
@@ -69,7 +70,7 @@ ClassPulse is a web-based classroom orchestration and AI evaluation system servi
 | **NFR-PERF-01** | Performance & Memory | Uploaded lecture videos up to `1 GB` shall be streamed to temporary disk in `1 MB` chunks (`_STREAM_COPY_BUFFER_BYTES`) without loading media files into server RAM. |
 | **NFR-PERF-02** | DB Connection Safety | External network/CPU operations (LLM generation, GitHub zipball download, FFmpeg extraction, STT) shall execute outside open SQLAlchemy transactions so PostgreSQL connections never hit `IdleInTransactionSessionTimeout`. |
 | **NFR-SEC-01** | Role & Endpoint Security | All lecturer write/audit operations (`assignments`, `compare`, `summaries`, `polls` management, comment moderation, roster edits) shall enforce server-side Lecturer PIN / role checks (`403 Forbidden`), never relying solely on hidden UI buttons. |
-| **NFR-PRIV-01** | Privacy & BYOK Isolation | User-supplied LLM API keys shall remain in client `localStorage` and transient request headers (`X-AI-Api-Key`), never logged or written to database tables. Student submissions and private comments shall be strictly isolated from other students. |
+| **NFR-PRIV-01** | Privacy, BYOK & No-`ת"ז` Compliance | User-supplied LLM API keys shall remain in client `localStorage` and transient request headers (`X-AI-Api-Key`), never logged or written to database tables. Per Ex2 Guideline #1 and Q&A #6, no Moodle/Zoom/מידע אישי integration is required and student ID numbers (`ת"ז`) are omitted from class rosters. Student submissions and private comments remain strictly isolated from peers. |
 | **NFR-USA-01** | Usability & Accessibility | The UI shall follow an Apple-inspired visual hierarchy with glassmorphic sticky navigation, keyboard `Escape` dismissal for modals/drawers, `dir="auto"` bidirectional Hebrew/English text rendering, and mobile-first responsive layouts. |
 | **NFR-REL-01** | Portability & Persistence | The persistence layer shall support both **Neon PostgreSQL** (`DATABASE_URL`) and zero-config local **SQLite** (`WAL` mode) with automatic idempotent schema migrations on startup (`init_db()`). |
 

@@ -1,15 +1,15 @@
-# Client Stories & Structured Use Cases — ClassPulse
+# Client Stories & Structured Use Cases — ClassPulse (`I2SEex2`)
 
-This document captures the user stories (with testable acceptance criteria) and formal Use Case specifications implemented in **ClassPulse** *(Checklist Item #6)*.
+This document captures the user stories (with testable acceptance criteria) and formal Use Case specifications implemented in **ClassPulse (`I2SEex2`)** *(Checklist Item #6)* and deployed live at [https://i2seex2.netlify.app](https://i2seex2.netlify.app).
 
 ---
 
 ## Part 1 — Client / User Stories
 
-### Epic 1: Course Roster & Geolocated Anti-Proxy Attendance
+### Epic 1: Course Roster & Geolocated Anti-Proxy Attendance (Ex2 Main Feature #1)
 
-- **US-01 (Roster Import):** *As a Lecturer, I want to import my course roster from an Excel (`.xlsx`) or `.csv` spreadsheet in Hebrew or English so that all enrolled students appear immediately without manual data entry.*
-  - **Acceptance Criteria:** Uploading a valid `.csv`/`.xlsx` auto-detects name, ID, and email columns, deduplicates existing students, and displays created/updated counts.
+- **US-01 (Privacy-Safe Roster Import):** *As a Lecturer, I want to import my course roster from an Excel (`.xlsx`) or `.csv` spreadsheet in Hebrew or English (without requiring student `ת"ז` ID numbers per Q&A #6) so that all enrolled students appear immediately without manual data entry.*
+  - **Acceptance Criteria:** Uploading a valid `.csv`/`.xlsx` auto-detects student name (and optional email) columns, deduplicates existing students, displays created/updated counts, and exports back to online/offline `.csv` and `.xlsx` spreadsheets.
 - **US-02 (Interactive Map Classroom Pin & QR Session):** *As a Lecturer, I want to pinpoint my classroom on an interactive map, set an allowed meter radius, and project a 15-minute QR code so that only students physically inside the lecture hall can check in.*
   - **Acceptance Criteria:** Searching an address or dragging the Leaflet pin updates `(latitude, longitude)` and draws a visual radius circle; clicking *Open Lesson* starts a `15:00` countdown and displays a scannable QR code.
 - **US-03 (Mobile Student GPS Check-In & Device Lock):** *As a Student, I want to scan the projected QR code on my smartphone and check in with one tap so that my attendance is recorded quickly without passing paper sheets.*
@@ -32,7 +32,7 @@ This document captures the user stories (with testable acceptance criteria) and 
   - **Acceptance Criteria:** Students can vote once per poll (`409` on repeat attempts); percentage bars update live.
 - **US-09 (Public, Anonymous & Lecturer-Private Q&A):** *As a Student, I want to post anonymous or lecturer-private questions linked to today's lesson and still see the lecturer's reply so that I can ask for clarification without embarrassment.*
   - **Acceptance Criteria:** Anonymous authors see their own posts labeled `"Anonymous Student (You)"` along with lecturer replies, while other students never see private comments or anonymous authors' identities.
-- **US-10 (MP4 / YouTube Lecture Pedagogical Summary):** *As a Lecturer, I want to upload a recorded `.mp4` lecture or paste a YouTube link to generate a 5-part pedagogical evaluation and export it as Word (`.docx`) or PDF (`.pdf`) so that I can continuously improve my teaching.*
+- **US-10 (Zoom / Meet / Google Classroom Video Pedagogical Summary):** *As a Lecturer, I want to upload a recorded `.mp4` class video (from Zoom, Google Meet, or Google Classroom) or paste a YouTube link to generate a 5-part pedagogical evaluation—far richer than Zoom's basic auto-summary—and export it as Word (`.docx`) or PDF (`.pdf`) so that I can continuously improve my teaching.*
   - **Acceptance Criteria:** `.mp4` files undergo FFmpeg `16 kHz` mono extraction and chunked transcription via non-blocking background job polling, producing a structured report in English or Hebrew RTL.
 - **US-11 (BYOK AI Drawer & Theme Personalization):** *As a User, I want to switch seamlessly between Light, Dark, and System themes and manage my personal Gemini/Claude/OpenAI API key in a clean top-right drawer so that the workspace stays uncluttered and comfortable.*
   - **Acceptance Criteria:** Theme switches persist without FOUC; top-right key button shows a green/amber status dot and opens the slide-over drawer with Show/Hide and Clear Key controls.
@@ -48,7 +48,7 @@ This document captures the user stories (with testable acceptance criteria) and 
 | **Actors** | Primary: **Student**; Secondary: **Lecturer** |
 | **Preconditions** | Lecturer has unlocked Lecturer Mode (`PIN 3358`), selected classroom coordinates & radius on `LocationPickerMap`, and opened an active `Lesson` session (`status="open"`, `now < expires_at`). |
 | **Trigger** | Student scans the projected classroom QR code opening `/attendance/checkin?token=<qr_token>`. |
-| **Main Success Flow** | 1. Student's browser loads `GET /api/attendance/status?token=<qr_token>` and confirms the session is active and the device is unlocked.<br>2. Student confirms/enters their Name (and optional ID/Email) and taps **Check In**.<br>3. Browser requests high-accuracy GPS coordinates via `navigator.geolocation.getCurrentPosition` and sends `POST /api/attendance/checkin` with `token`, identity, `(latitude, longitude)`, and device fingerprint.<br>4. Backend validates token & expiration, verifies no active `DeviceLock` exists, and computes Haversine distance $d \le \text{radius\_meters}$.<br>5. Backend matches student in roster, inserts `AttendanceRecord` (`status="present"`), sets `student.is_present = True`, creates a `15-minute` `DeviceLock` + `HttpOnly` cookie, and returns `200 OK`. |
+| **Main Success Flow** | 1. Student's smartphone browser loads `GET /api/attendance/status?token=<qr_token>` and confirms the session is active and the device is unlocked.<br>2. Student confirms/enters their Full Name (no `ת"ז` required per Q&A #6) and taps **Check In**.<br>3. Browser requests high-accuracy GPS coordinates via `navigator.geolocation.getCurrentPosition` and sends `POST /api/attendance/checkin` with `token`, name, `(latitude, longitude)`, and device fingerprint.<br>4. Backend validates token & expiration, verifies no active `DeviceLock` exists, and computes Haversine distance $d \le \text{radius\_meters}$.<br>5. Backend matches student in roster, inserts `AttendanceRecord` (`status="present"`), sets `student.is_present = True`, creates a `15-minute` `DeviceLock` + `HttpOnly` cookie, and returns `200 OK`. |
 | **Alternative & Error Flows** | - **E1 — Session Closed or Expired (`410 Gone`):** Timer reached `00:00` or lecturer closed session -> UI displays *"Session Closed"* state.<br>- **E2 — Outside Classroom Radius (`403 Forbidden`):** Calculated Haversine distance exceeds `radius_meters` -> Backend returns exact distance vs. allowed radius; check-in is rejected.<br>- **E3 — Device Already Locked (`429 Too Many Requests`):** Cookie or SHA-256 device fingerprint matches an active `DeviceLock` -> UI displays remaining cooldown timer (`Retry-After`).<br>- **A1 — Unlisted Student (`200 OK` with Alert):** Student is not in imported roster -> Added with `status="unlisted"` and an `AttendanceAlert` banner notifies the Lecturer to **Approve** or **Remove**. |
 | **Postconditions** | Student's attendance and distance are persisted in `attendance_records`; Lecturer Dashboard live counter increments. |
 

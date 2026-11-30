@@ -1,7 +1,9 @@
-# Statement of Work (SoW) — ClassPulse Smart Classroom Platform
+# Statement of Work (SoW) — ClassPulse (`I2SEex2`)
 
-**Project Name:** ClassPulse — Smart Classroom & Pedagogical AI Platform (`I2SE Ex2`)  
-**Document Version:** 2.0  
+**Project Name:** ClassPulse (`I2SEex2`) — Smart Classroom & Pedagogical AI Platform  
+**Course:** Ariel University — Introduction to Software Engineering (OOP / OOD), *Ex2: Vibe Coding & Deep Designing*  
+**Live Production Web App (Netlify):** [https://i2seex2.netlify.app](https://i2seex2.netlify.app)  
+**Live Backend API & Swagger Docs (Render):** [https://i2seex2.onrender.com/docs](https://i2seex2.onrender.com/docs)  
 **Target Stakeholders:** University Course Lecturers, Teaching Assistants, and Enrolled Students  
 
 ---
@@ -23,9 +25,9 @@ University courses routinely rely on disconnected tools for taking attendance, r
 
 The engineering scope is organized into seven cohesive functional modules:
 
-### Deliverable D1 — Multi-Course & Roster Management (`backend/modules/roster/`)
+### Deliverable D1 — Multi-Course & Privacy-Safe Roster Management (`backend/modules/roster/`)
 - Multi-course creation, selection, and cascade deletion (`courses` table).
-- Student roster CRUD (`students` table) with bilingual (Hebrew/English) `.csv` and `.xlsx` bulk import (`pandas` + `openpyxl`), automatic column detection (`full_name`, `id_number`, `email`), and live presence status (`נוכח` / `לא נוכח`).
+- Student roster CRUD (`students` table) with bilingual (Hebrew/English) `.csv` and `.xlsx` bulk import (`pandas` + `openpyxl`), live presence status (`נוכח` / `לא נוכח`), and **privacy-by-design omission of student ID numbers (`ת"ז`)** from class rosters per Ex2 Q&A #6 (operating by student name and optional email, with nullable legacy column tolerance).
 
 ### Deliverable D2 — Geolocated QR Attendance & YOLOv8 Headcount (`backend/modules/attendance/`, `backend/core/vision.py`)
 - Sequential lesson session lifecycle (`Lesson 1..N`, `open`, `reopen`, `rename`, `close`, `delete`) with cryptographic `qr_token` generation and `15-minute` expiration.
@@ -46,7 +48,7 @@ The engineering scope is organized into seven cohesive functional modules:
 - Lesson-scoped or general-course Q&A feed (`Comment`) supporting **Public**, **Lecturer-Private**, and **Anonymous** modes (preserving author visibility via `author_student_id`), lecturer replies, and resolved status badges.
 
 ### Deliverable D6 — ML Lecture Video Summarization (`backend/modules/summary/`)
-- Lecturer-only (`PIN 3358`) evaluation pipeline accepting YouTube URLs (`youtube-transcript-api`), text/caption files (`.txt`, `.vtt`, `.srt`), or `.mp4`/`.mov`/`.webm` video uploads.
+- Lecturer-only (`PIN 3358`) evaluation pipeline for class recordings from **Zoom, Google Meet, Google Classroom** (`.mp4`, `.mov`, `.webm`), YouTube URLs (`youtube-transcript-api`), or text/caption files (`.txt`, `.vtt`, `.srt`).
 - Server-side **FFmpeg** preprocessing (`16 kHz` mono speech-band MP3 extraction), silence-aware chunking with `1.5s` overlap for files exceeding upload limits, background job polling (`GET /api/summaries/jobs/{job_id}`), and bilingual (Hebrew RTL / English) `.md`, `.docx`, and `.pdf` report exports.
 
 ### Deliverable D7 — Apple-Inspired Frontend & Multi-Provider AI Drawer (`frontend/src/`)
@@ -59,10 +61,10 @@ The engineering scope is organized into seven cohesive functional modules:
 | Phase | Milestone | Key Activities & Outputs | Status |
 | :--- | :--- | :--- | :--- |
 | **Phase 1: Analysis & Scoping** | Problem Definition & Tool Selection | Classroom pain-point analysis, KISS architectural scoping, evaluation of FastAPI, SQLAlchemy, React/Vite, Leaflet, FFmpeg, and YOLOv8. | Completed |
-| **Phase 2: Core Architecture & DB Design** | Schema & Dual-DB Layer | Designed 10 relational SQLAlchemy models with idempotent startup migrations supporting both local SQLite (`WAL`) and Neon Serverless PostgreSQL. | Completed |
+| **Phase 2: Core Architecture & DB Design** | Schema & Dual-DB Layer | Designed 12 relational SQLAlchemy models with idempotent startup migrations supporting both local SQLite (`WAL`) and Neon Serverless PostgreSQL. | Completed |
 | **Phase 3: Attendance, Engagement & Vision** | Modules D1, D2, D4, D5 | Implemented roster `.csv`/`.xlsx` importer, GPS + Haversine QR check-in, `DeviceLock`, YOLOv8 classroom person counter, live polls, and public/private/anonymous comments. | Completed |
 | **Phase 4: AI Pipelines & Assignment Refactor** | Modules D3 & D6 | Built multi-provider BYOK AI client, FFmpeg MP4 chunking/STT lecture evaluator, lecturer-created `Assignment` model with `due_date` enforcement, and `assignment_id`-scoped peer comparison. | Completed |
-| **Phase 5: UI/UX Polish, Testing & Demo** | Module D7 & Documentation | Upgraded UI to Apple-inspired design system with zero-FOUC Light/Dark/System themes, verified end-to-end edge cases, and produced full SE documentation suite. | Completed |
+| **Phase 5: UI/UX Polish, Testing & Cloud Launch** | Module D7, Test Suite & Live Deployment | Upgraded UI to Apple-inspired design system with zero-FOUC Light/Dark/System themes, added 24-test `pytest` suite, and deployed live on Netlify ([`i2seex2.netlify.app`](https://i2seex2.netlify.app)), Render ([`i2seex2.onrender.com/docs`](https://i2seex2.onrender.com/docs)), and Neon PostgreSQL. | Completed |
 
 ---
 
@@ -78,8 +80,9 @@ The engineering scope is organized into seven cohesive functional modules:
 - **Connection Pool Resilience:** Long-running AI and FFmpeg tasks must never hold open database transactions (`SessionLocal()` is opened only for millisecond reads and final writes) to prevent `IdleInTransactionSessionTimeout` on Neon PostgreSQL.
 - **Strict Assignment Isolation:** AI peer-comparison queries must filter strictly by `HomeworkSubmission.assignment_id == assignment.id` so student work is never compared across different assignments.
 
-### Out-of-Scope Items
-- Institutional SSO/LDAP authentication and automated university registrar grade push.
+### Out-of-Scope Items (Per Ex2 Guidelines & Q&A)
+- External integration with **Moodle**, **Zoom APIs**, or university **מידע אישי (Personal Information Portal)** (Ex2 Guideline #1 — designed as a standalone KISS web application).
+- Collecting or displaying student national ID numbers (`ת"ז`) on class rosters (omitted per Ex2 Q&A #6).
 - Executing untrusted student code inside server containers.
 - Biometric face recognition on classroom photos (YOLOv8 counts `person` bounding boxes only).
 
